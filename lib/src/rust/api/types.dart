@@ -591,6 +591,10 @@ class Epic1LinkRead {
   final String? message;
   final String? label;
 
+  /// The tag the link carries, in lower case, which a payment to it sends with its S1.
+  /// `None` for an untagged link.
+  final String? tag;
+
   /// The host of the `http` or `tor` entry a payment is posted to first; `None` when it is
   /// posted to the payee's mailbox on the relays of the list.
   final String? httpHost;
@@ -604,6 +608,7 @@ class Epic1LinkRead {
     this.amount,
     this.message,
     this.label,
+    this.tag,
     this.httpHost,
     required this.ignoredMailboxes,
   });
@@ -614,6 +619,7 @@ class Epic1LinkRead {
       amount.hashCode ^
       message.hashCode ^
       label.hashCode ^
+      tag.hashCode ^
       httpHost.hashCode ^
       ignoredMailboxes.hashCode;
 
@@ -626,6 +632,7 @@ class Epic1LinkRead {
           amount == other.amount &&
           message == other.message &&
           label == other.label &&
+          tag == other.tag &&
           httpHost == other.httpHost &&
           ignoredMailboxes == other.ignoredMailboxes;
 }
@@ -4114,6 +4121,14 @@ class TransactionDetails {
   /// `None` for every other transaction.
   final PlatformInt64? receiverDeclinedAtMs;
 
+  /// The note the receiver gave when it declined (`receiver_declined_at_ms`), when it gave
+  /// one. `None` otherwise.
+  final String? receiverDeclinedNote;
+
+  /// The epic1 link tag the payment carried: for a payment received at a link, the tag the
+  /// payer sent; for a send to a link, the tag it sent. `None` for every other transaction.
+  final String? tag;
+
   /// For a send over stock Epicbox still waiting for its answer: when a refresh marked it
   /// unanswered, a day after it was made. Such a receiver may be offline or at its open
   /// receipt caps, and cannot say so. Show the send as not answered; an answer that comes
@@ -4206,6 +4221,8 @@ class TransactionDetails {
     this.senderReportedPostedAtMs,
     this.senderReportedCancelledAtMs,
     this.receiverDeclinedAtMs,
+    this.receiverDeclinedNote,
+    this.tag,
     this.unansweredAtMs,
     required this.unverified,
     required this.coinbase,
@@ -4249,6 +4266,8 @@ class TransactionDetails {
       senderReportedPostedAtMs.hashCode ^
       senderReportedCancelledAtMs.hashCode ^
       receiverDeclinedAtMs.hashCode ^
+      receiverDeclinedNote.hashCode ^
+      tag.hashCode ^
       unansweredAtMs.hashCode ^
       unverified.hashCode ^
       coinbase.hashCode ^
@@ -4294,6 +4313,8 @@ class TransactionDetails {
           senderReportedPostedAtMs == other.senderReportedPostedAtMs &&
           senderReportedCancelledAtMs == other.senderReportedCancelledAtMs &&
           receiverDeclinedAtMs == other.receiverDeclinedAtMs &&
+          receiverDeclinedNote == other.receiverDeclinedNote &&
+          tag == other.tag &&
           unansweredAtMs == other.unansweredAtMs &&
           unverified == other.unverified &&
           coinbase == other.coinbase &&
