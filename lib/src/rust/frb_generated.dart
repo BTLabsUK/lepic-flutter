@@ -84,13 +84,12 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   @override
   int get rustContentHash => 143826241;
 
-  static const kDefaultExternalLibraryLoaderConfig =
-      ExternalLibraryLoaderConfig(
-        stem: 'lepic_ffi',
-        ioDirectory: null,
-        webPrefix: 'pkg/',
-        wasmBindgenName: 'wasm_bindgen',
-      );
+  static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
+    stem: 'lepic_ffi',
+    ioDirectory: null,
+    webPrefix: 'pkg/',
+    wasmBindgenName: 'wasm_bindgen',
+  );
 }
 
 abstract class RustLibApi extends BaseApi {
@@ -13516,8 +13515,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   WalletEvent dco_decode_wallet_event(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 33)
-      throw Exception('unexpected arr length: expect 33 but see ${arr.length}');
+    if (arr.length != 34)
+      throw Exception('unexpected arr length: expect 34 but see ${arr.length}');
     return WalletEvent(
       kind: dco_decode_wallet_event_kind(arr[0]),
       session: dco_decode_opt_box_autoadd_session_state(arr[1]),
@@ -13556,6 +13555,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       recoveryState: dco_decode_opt_box_autoadd_recovery_state(arr[30]),
       deliveryState: dco_decode_opt_box_autoadd_delivery_state(arr[31]),
       receiptCap: dco_decode_opt_box_autoadd_receipt_cap(arr[32]),
+      declinedNote: dco_decode_opt_String(arr[33]),
     );
   }
 
@@ -17655,6 +17655,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       deserializer,
     );
     var var_receiptCap = sse_decode_opt_box_autoadd_receipt_cap(deserializer);
+    var var_declinedNote = sse_decode_opt_String(deserializer);
     return WalletEvent(
       kind: var_kind,
       session: var_session,
@@ -17689,6 +17690,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       recoveryState: var_recoveryState,
       deliveryState: var_deliveryState,
       receiptCap: var_receiptCap,
+      declinedNote: var_declinedNote,
     );
   }
 
@@ -21286,6 +21288,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_recovery_state(self.recoveryState, serializer);
     sse_encode_opt_box_autoadd_delivery_state(self.deliveryState, serializer);
     sse_encode_opt_box_autoadd_receipt_cap(self.receiptCap, serializer);
+    sse_encode_opt_String(self.declinedNote, serializer);
   }
 
   @protected

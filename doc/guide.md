@@ -612,7 +612,10 @@ raises no event. Only the other wallet's own notice or the chain moves a transac
 When the receiver of a send declines it unanswered with a notice (a paired contact, or the payee
 of an epic1 payment), the send never happened: LEPIC erases it with its change and unlocks its
 inputs, and raises `paymentDeclined` once with its `txId` and `slateId`. That `txId` no longer
-names a stored transaction, so drop the send from the list. `receiverDeclinedAtMs` is set only on
+names a stored transaction, so drop the send from the list. `WalletEvent.declinedNote` is the
+words the receiver gave with its decline (a shop's payment check, for example "Order 1042 is
+1.0 EPIC"), or null when it gave none. The event is the only place the note of an erased send
+arrives, so show it with the notice of the decline, as the receiver's own text. `receiverDeclinedAtMs` is set only on
 a send an older version recorded as declined, or one a decline could not erase (a send to the
 wallet itself, or one an open recovery holds); show such a send as declined by the receiver.
 `receiverDeclinedNote` is the words the receiver gave with its decline, or null when it gave none;

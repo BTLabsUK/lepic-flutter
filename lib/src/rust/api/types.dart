@@ -4698,6 +4698,10 @@ class WalletEvent {
   /// For `PaymentRefused`: the cap that refused it; `None` for a cap a later core adds.
   final ReceiptCap? receiptCap;
 
+  /// For `PaymentDeclined`: what the receiver said with its refusal (a payment check's note),
+  /// when it said anything. The send is erased, so this is the payer's chance to show it.
+  final String? declinedNote;
+
   const WalletEvent({
     required this.kind,
     this.session,
@@ -4732,6 +4736,7 @@ class WalletEvent {
     this.recoveryState,
     this.deliveryState,
     this.receiptCap,
+    this.declinedNote,
   });
 
   @override
@@ -4768,7 +4773,8 @@ class WalletEvent {
       sameCode.hashCode ^
       recoveryState.hashCode ^
       deliveryState.hashCode ^
-      receiptCap.hashCode;
+      receiptCap.hashCode ^
+      declinedNote.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -4807,7 +4813,8 @@ class WalletEvent {
           sameCode == other.sameCode &&
           recoveryState == other.recoveryState &&
           deliveryState == other.deliveryState &&
-          receiptCap == other.receiptCap;
+          receiptCap == other.receiptCap &&
+          declinedNote == other.declinedNote;
 }
 
 enum WalletEventKind {
@@ -4986,7 +4993,7 @@ enum WalletEventKind {
   /// or the payee of an epic1 payment to the send's reply key. `tx_id` and `slate_id` are
   /// set. The send never happened: it was erased with its change and its inputs unlocked, so
   /// `tx_id` no longer names a stored transaction. Raised once per send. A cancellation the
-  /// relay reports raises nothing.
+  /// relay reports raises nothing. `declined_note` is the receiver's note, when it gave one.
   paymentDeclined,
 
   /// An answer to an in-person code this wallet showed was taken, from its reply mailbox or
