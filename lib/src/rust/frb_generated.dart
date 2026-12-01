@@ -84,12 +84,13 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   @override
   int get rustContentHash => 143826241;
 
-  static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
-    stem: 'lepic_ffi',
-    ioDirectory: null,
-    webPrefix: 'pkg/',
-    wasmBindgenName: 'wasm_bindgen',
-  );
+  static const kDefaultExternalLibraryLoaderConfig =
+      ExternalLibraryLoaderConfig(
+        stem: 'lepic_ffi',
+        ioDirectory: null,
+        webPrefix: 'pkg/',
+        wasmBindgenName: 'wasm_bindgen',
+      );
 }
 
 abstract class RustLibApi extends BaseApi {
@@ -11217,16 +11218,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Epic1LinkRead dco_decode_epic_1_link_read(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return Epic1LinkRead(
       address: dco_decode_String(arr[0]),
       amount: dco_decode_opt_box_autoadd_u_64(arr[1]),
       message: dco_decode_opt_String(arr[2]),
       label: dco_decode_opt_String(arr[3]),
-      tag: dco_decode_opt_String(arr[4]),
-      httpHost: dco_decode_opt_String(arr[5]),
-      ignoredMailboxes: dco_decode_u_32(arr[6]),
+      httpHost: dco_decode_opt_String(arr[4]),
+      ignoredMailboxes: dco_decode_u_32(arr[5]),
     );
   }
 
@@ -13314,8 +13314,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TransactionDetails dco_decode_transaction_details(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 41)
-      throw Exception('unexpected arr length: expect 41 but see ${arr.length}');
+    if (arr.length != 40)
+      throw Exception('unexpected arr length: expect 40 but see ${arr.length}');
     return TransactionDetails(
       txId: dco_decode_u_32(arr[0]),
       direction: dco_decode_tx_direction(arr[1]),
@@ -13344,20 +13344,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       senderReportedCancelledAtMs: dco_decode_opt_box_autoadd_i_64(arr[24]),
       receiverDeclinedAtMs: dco_decode_opt_box_autoadd_i_64(arr[25]),
       receiverDeclinedNote: dco_decode_opt_String(arr[26]),
-      tag: dco_decode_opt_String(arr[27]),
-      unansweredAtMs: dco_decode_opt_box_autoadd_i_64(arr[28]),
-      unverified: dco_decode_bool(arr[29]),
-      coinbase: dco_decode_bool(arr[30]),
-      relayCancellable: dco_decode_bool(arr[31]),
-      expiredReason: dco_decode_opt_box_autoadd_expired_reason(arr[32]),
-      cancelledReason: dco_decode_opt_box_autoadd_cancelled_reason(arr[33]),
-      recovery: dco_decode_opt_box_autoadd_transaction_recovery(arr[34]),
-      recoveryOf: dco_decode_opt_box_autoadd_u_32(arr[35]),
-      recoverable: dco_decode_bool(arr[36]),
-      delivery: dco_decode_opt_box_autoadd_delivery_view(arr[37]),
-      post: dco_decode_opt_box_autoadd_node_post_view(arr[38]),
-      receivedAtEpic1: dco_decode_bool(arr[39]),
-      chainReplaced: dco_decode_opt_box_autoadd_chain_replaced(arr[40]),
+      unansweredAtMs: dco_decode_opt_box_autoadd_i_64(arr[27]),
+      unverified: dco_decode_bool(arr[28]),
+      coinbase: dco_decode_bool(arr[29]),
+      relayCancellable: dco_decode_bool(arr[30]),
+      expiredReason: dco_decode_opt_box_autoadd_expired_reason(arr[31]),
+      cancelledReason: dco_decode_opt_box_autoadd_cancelled_reason(arr[32]),
+      recovery: dco_decode_opt_box_autoadd_transaction_recovery(arr[33]),
+      recoveryOf: dco_decode_opt_box_autoadd_u_32(arr[34]),
+      recoverable: dco_decode_bool(arr[35]),
+      delivery: dco_decode_opt_box_autoadd_delivery_view(arr[36]),
+      post: dco_decode_opt_box_autoadd_node_post_view(arr[37]),
+      receivedAtEpic1: dco_decode_bool(arr[38]),
+      chainReplaced: dco_decode_opt_box_autoadd_chain_replaced(arr[39]),
     );
   }
 
@@ -14527,7 +14526,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_amount = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_message = sse_decode_opt_String(deserializer);
     var var_label = sse_decode_opt_String(deserializer);
-    var var_tag = sse_decode_opt_String(deserializer);
     var var_httpHost = sse_decode_opt_String(deserializer);
     var var_ignoredMailboxes = sse_decode_u_32(deserializer);
     return Epic1LinkRead(
@@ -14535,7 +14533,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       amount: var_amount,
       message: var_message,
       label: var_label,
-      tag: var_tag,
       httpHost: var_httpHost,
       ignoredMailboxes: var_ignoredMailboxes,
     );
@@ -17359,7 +17356,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       deserializer,
     );
     var var_receiverDeclinedNote = sse_decode_opt_String(deserializer);
-    var var_tag = sse_decode_opt_String(deserializer);
     var var_unansweredAtMs = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_unverified = sse_decode_bool(deserializer);
     var var_coinbase = sse_decode_bool(deserializer);
@@ -17409,7 +17405,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       senderReportedCancelledAtMs: var_senderReportedCancelledAtMs,
       receiverDeclinedAtMs: var_receiverDeclinedAtMs,
       receiverDeclinedNote: var_receiverDeclinedNote,
-      tag: var_tag,
       unansweredAtMs: var_unansweredAtMs,
       unverified: var_unverified,
       coinbase: var_coinbase,
@@ -18802,7 +18797,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_u_64(self.amount, serializer);
     sse_encode_opt_String(self.message, serializer);
     sse_encode_opt_String(self.label, serializer);
-    sse_encode_opt_String(self.tag, serializer);
     sse_encode_opt_String(self.httpHost, serializer);
     sse_encode_u_32(self.ignoredMailboxes, serializer);
   }
@@ -21083,7 +21077,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
     sse_encode_opt_box_autoadd_i_64(self.receiverDeclinedAtMs, serializer);
     sse_encode_opt_String(self.receiverDeclinedNote, serializer);
-    sse_encode_opt_String(self.tag, serializer);
     sse_encode_opt_box_autoadd_i_64(self.unansweredAtMs, serializer);
     sse_encode_bool(self.unverified, serializer);
     sse_encode_bool(self.coinbase, serializer);

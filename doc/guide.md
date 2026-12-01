@@ -637,10 +637,6 @@ when the node holds the send, `RecoveryOpen` while an earlier recovery of it is 
 address: a link's payment or an epic1 file opened here. Its `transport` is the same as for any
 other receive, so this is the field that tells it apart.
 
-`TransactionDetails.tag` is the epic1 link tag the payment carried: on a payment received at a
-link, the tag the payer sent; on a send to a link, the tag it sent. It is null for every other
-transaction.
-
 `TransactionDetails.delivery` (`DeliveryView`) is set once the wallet posted the payment's slate
 to a route of an epic1 link or to a contact's mailbox. Its `state` is `queued`, `sent`,
 `uncertain` (the post went unanswered and is posted again on the same route; it may have arrived)
@@ -1281,7 +1277,7 @@ describes the address and the link.
 | Payee | `epic1LinkMake(amount:, message:)` | makes a request link; a null `amount` lets the payer choose |
 | Payee | `epic1Answers()` | the answers made for payments taken, and whether each was posted |
 | Payee | `epic1Restore(relayMode:)` | after a restore from the phrase, reads the delivery mailbox of each account's address once, on each mailbox of the list, and names those it could not read |
-| Payer | `epic1LinkRead(link:)` | shows the payee, amount, message, tag and the host of an `http` or `tor` entry; stores nothing |
+| Payer | `epic1LinkRead(link:)` | shows the payee, amount, message and the host of an `http` or `tor` entry; stores nothing |
 | Payer | `epic1Pay(link:, amount:, message:, minimumConfirmations:, mailboxes:, ..., requireProof:)` | pays the link, at its amount and with its message unless the call gives others |
 | Payer | `epic1Proof(txId:)` | the payment proof of a payment, as the text of a proof file, or null |
 | Anyone | `epic1ProofVerify(proof:, onChain:)` | checks a proof file's text, and with `onChain` asks the node for its kernel |
@@ -1298,11 +1294,8 @@ a link connects to no relay. `epic1LinkMake` fails with `Epic1MessageInvalid` fo
 than a link carries or with control characters, and `InvalidArgument` for a zero amount or a relay
 list of another network.
 
-The payer reads the link first and shows the user the amount, the payee (`Epic1LinkRead.address`),
-the link's `tag` when it has one, and, for a link with an `http` or `tor` entry, its host (`httpHost`).
-The tag is a reference a service put in the link: `epic1Pay` takes the link text and sends the tag
-with the payment, so the payer shows it read-only and cannot change it. `epic1LinkMake` makes
-untagged links. The user confirms, and
+The payer reads the link first and shows the user the amount, the payee (`Epic1LinkRead.address`)
+and, for a link with an `http` or `tor` entry, its host (`httpHost`). The user confirms, and
 `epic1Pay` pays. A null `message` pays the link's message; an empty one, or spaces only, pays
 none. `Epic1LinkRead.ignoredMailboxes` counts the `mailbox=` entries of the link, which LEPIC
 never uses. A payment to a link with `http` or `tor` entries goes to
