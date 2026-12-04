@@ -792,6 +792,10 @@ enum EpicboxSessionState {
   /// The connection dropped; the session retries with backoff.
   reconnecting,
 
+  /// The app paused the network; the session keeps its mailboxes and attaches again at the
+  /// resume.
+  paused,
+
   /// The relay does not offer push sessions. Nothing was started.
   notOffered,
   stopped,
@@ -2184,6 +2188,10 @@ enum ListenerEventKind {
 
   /// The connection dropped or could not be made; the listener retries with backoff.
   disconnected,
+
+  /// The app paused the network: the listener closed its connection and stays subscribed.
+  /// `Connected` follows the resume.
+  paused,
 
   /// Signed an incoming payment and answered it.
   received,
@@ -4385,7 +4393,15 @@ enum TransportConnection {
   paymentsDrain,
 }
 
-enum TransportState { connecting, connected, disconnected, stopped }
+enum TransportState {
+  connecting,
+  connected,
+  disconnected,
+
+  /// The app paused the network; the transport connects again at the resume.
+  paused,
+  stopped,
+}
 
 /// Which way a transaction moves funds, seen from this wallet.
 enum TxDirection {

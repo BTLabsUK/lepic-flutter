@@ -1593,6 +1593,26 @@ void main() {
     expect((await reopened.summary(refresh: true)).total, BigInt.zero);
   });
 
+  test('pause, resume and reconnect return on open and locked wallets', () async {
+    final wallet = await EpicWallet.create(
+      runtime: runtime,
+      config: configFor(walletDir('network-pause')),
+      store: lepicSecretStore(MemoryStore()),
+      password: password,
+    );
+    wallet.pauseNetwork();
+    wallet.pauseNetwork();
+    wallet.reconnectNetwork();
+    wallet.resumeNetwork();
+    wallet.resumeNetwork();
+    wallet.reconnectNetwork();
+    wallet.lock();
+    wallet.pauseNetwork();
+    wallet.reconnectNetwork();
+    wallet.resumeNetwork();
+    wallet.dispose();
+  });
+
   test(
     'a changed password opens the wallet and the old one does not',
     () async {

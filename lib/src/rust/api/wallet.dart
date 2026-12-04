@@ -1491,6 +1491,16 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// for the confirmation, for Contacts › Pending.
   Future<List<PendingPairingView>> pairingsPending();
 
+  /// Closes every relay socket of the wallet and keeps them closed until
+  /// [`EpicWallet::resume_network`]: the mailbox sessions of payments and contacts, and the
+  /// listener's. Call it when the app goes to the background and nothing waits on the relay.
+  /// The sessions, their mailboxes and the listener's subscription stay; the listener reports
+  /// `Paused` and no `Disconnected`, and the delivery loop starts no network work; a tick
+  /// already running finishes. The node
+  /// connections and tor are not paused, and a send still posts. Does nothing when already
+  /// paused or on a locked wallet; a lock ends the pause.
+  void pauseNetwork();
+
   /// [`EpicWallet::pay_invoice_slate`] for the I1 file at `path`. The I2 is also written to
   /// `<path>.response`, as `epic-wallet` names it. Fails with `TransportFailed` when the file
   /// cannot be read, or when the response cannot be written; the payment is stored then and
@@ -1554,6 +1564,11 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// another slate under an id received before, or when that receive was cancelled or
   /// expired.
   Future<ReceivedSlate> receiveSlate({required String slateJson});
+
+  /// Closes every relay socket and dials it again at once. Call it when the network changes,
+  /// where the system may have cut a socket without a sign of it. Mail is not lost: the
+  /// mailboxes hold it for the next socket. Does nothing while paused or on a locked wallet.
+  void reconnectNetwork();
 
   /// Recovers send `tx_id` once `TransactionDetails.recoverable` says it can: builds a send
   /// to this wallet that spends the send's own inputs and pushes it, so the send can never be
@@ -1649,6 +1664,11 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// without a start height starts where the restore scan does while it is, and ends it when
   /// it completes.
   Future<bool> restoreScanRequired();
+
+  /// Ends [`EpicWallet::pause_network`]: every relay socket connects at once, with no wait
+  /// from earlier failures, the listener reports `Connected`, and a delivery tick follows.
+  /// Does nothing when not paused or on a locked wallet.
+  void resumeNetwork();
 
   /// Deletes the plain copies of the database kept in the data directory after the move to
   /// encryption: the `wallet.sqlite3.pre-encryption` file the encrypted database was copied

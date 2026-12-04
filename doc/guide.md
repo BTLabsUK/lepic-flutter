@@ -514,7 +514,7 @@ restarting the app does not reset it.
 | `balance` | the balance of an account after a refresh |
 | `transaction` | a transaction moved from `from` to `to` |
 | `sync_` | scan progress (`height`, `targetHeight`) |
-| `transport` | a transport's connection changed |
+| `transport` | a transport's connection changed (`transportState`, which is `paused` during a [network pause](#background-and-network-changes)) |
 | `missed` | the stream fell behind and `missed` events were dropped; refresh to catch up |
 | `selfSend` | a split or consolidation was stored and finalized |
 | `invoiceFromContact` | an invoice waits to be paid or declined |
@@ -773,6 +773,7 @@ retries with backoff. Without a relay in the configuration the stream fails with
 | `ListenerEventKind` | Meaning |
 |---|---|
 | `connected`, `disconnected` | the relay connection |
+| `paused` | the network is paused ([Background and network changes](#background-and-network-changes)); no `disconnected` comes with it |
 | `received`, `repeated` | a payment was signed and answered, or came again and was answered with the stored reply |
 | `finalized` | an answer to one of this wallet's sends was finalized and posted |
 | `error`, `stopped` | the listener failed (`stopped` follows) or ended |
@@ -815,6 +816,7 @@ switch to a wallet without a relay.
 |---|---|
 | `connecting`, `attached` | the session is dialing, or reads mail |
 | `reconnecting` | the connection dropped; the session retries with backoff |
+| `paused` | the network is paused; the session and its mailboxes stay |
 | `notOffered` | the relay does not offer mux/1; nothing was started |
 | `stopped` | the session ended |
 
@@ -824,6 +826,32 @@ switch to a wallet without a relay.
 | `mailQueued` | the relay pushed mail for the delivery loop or the listener; `state` is `null` |
 | `noneReachable` | no mailbox of the list can be reached; told once until one comes back; `relay` is empty |
 | `mailboxBack` | a socket of `relay` attached after no mailbox could be reached |
+
+### Background and network changes
+
+Three synchronous calls control the relay sockets:
+
+| Call | Use |
+|---|---|
+| `pauseNetwork()` | when the app goes to the background and nothing waits on the relay |
+| `resumeNetwork()` | when the app comes back |
+| `reconnectNetwork()` | after a change of network, where the system may have cut a socket without a sign of it |
+
+`pauseNetwork()` closes every relay socket of the wallet and keeps them closed until
+`resumeNetwork()`: the mailbox sessions of payments and contacts, and the listener's. The
+sessions, their mailboxes and the listener's subscription stay. The listener reports `paused`
+(`ListenerEventKind`, `TransportState`, and `EpicboxSessionState` for the sessions) and no
+`disconnected`. The [delivery loop](#delivery) does nothing while paused.
+
+`resumeNetwork()` connects every socket at once, with no wait from earlier failures. The listener
+reports `connected`, and the delivery loop runs one tick.
+
+`reconnectNetwork()` closes every relay socket and dials it again at once. Mail is not lost: the
+mailboxes hold it for the next socket.
+
+Node connections and Tor are not paused, and a send still posts. Pausing when already paused,
+resuming when not paused, and `reconnectNetwork()` while paused do nothing. All three do nothing
+on a locked wallet, and `lock()` ends a pause.
 
 ### HTTP listener
 
