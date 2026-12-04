@@ -493,6 +493,7 @@ void main() {
         password: password,
       );
       expect(wallet.epicboxOverTor(), isTrue);
+      expect(wallet.epicboxThroughTor(), isFalse, reason: 'no tor runs');
       wallet.setEpicboxOverTor(enabled: false);
       expect(wallet.epicboxOverTor(), isFalse);
       wallet.setEpicboxOverTor(enabled: true);

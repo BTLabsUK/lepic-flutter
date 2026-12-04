@@ -885,6 +885,13 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// The push sessions of the relay in use, by relay and group; none without a relay.
   List<EpicboxSessionView> epicboxSessions();
 
+  /// Whether the connections to the Epicbox relays go through the wallet's tor now: Epicbox
+  /// over Tor is on and tor runs or is expected (see [`EpicWallet::expect_tor`]). An app
+  /// reads it to pick the group of [`EpicWallet::start_listener_via`]: its own group while
+  /// the relays are reached through tor, the shared one otherwise, as the wallet picks the
+  /// group of the contacts' connections. Always `false` on iOS and in a build without tor.
+  bool epicboxThroughTor();
+
   /// Opens sealed text, `BEGINEPICTX.` or `BEGINEPICSEALED.`, with this wallet's keys and
   /// shows its slate as it arrived, as JSON. Nothing is stored and no contact is refreshed.
   ///

@@ -917,6 +917,10 @@ App lifecycle calls:
 
 Each setting applies only while tor runs or is expected (`WalletConfig.torWanted`, `expectTor()`).
 While it applies, a connection never falls back to a direct one: it waits for tor, then fails.
+`epicboxThroughTor()` says whether the relay connections go through tor now: `setEpicboxOverTor`
+is on and tor runs or is expected. Pick the group of `startListenerVia` by it (a group of the
+listener's own through tor, the shared one otherwise), as the wallet picks the contacts' group; the
+setting alone does not say the route. It is `false` on iOS and in a build without Tor.
 `sendTor` always uses tor. `setOnionRoutes(routes:)` replaces the `OnionRoute` list (a host that is
 also an onion service presenting the host's TLS certificate) that `WalletConfig.onionRoutes` set;
 at most 256. `validateOnionAddress(address:)` checks an onion v3 address.
