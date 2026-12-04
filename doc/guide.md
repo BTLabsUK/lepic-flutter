@@ -183,7 +183,9 @@ choice ([PIN rules](#pin-rules)).
 | `storeMigrationProgress()` | streams `StoreMigrationProgress` while a plain database is copied into an encrypted one |
 
 `RustLib.dispose()` is a static method; the bridge is also disposed when the app stops. Records on
-the stream and in the ring are redacted. LEPIC's
+the stream and in the ring are redacted: secrets, slates and amounts are removed, host names and
+IPs stay in clear, error reasons are kept in full, and addresses show their first 6 and last 4
+characters. Each time the ring opens it writes `log ring opened lepic_version=<version>`. LEPIC's
 [logging page](https://github.com/BTLabsUK/lepic/blob/main/docs/logging.md) lists the rules. Never
 pass a secret to `logMessage`.
 

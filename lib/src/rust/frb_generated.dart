@@ -84,13 +84,12 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   @override
   int get rustContentHash => 143826241;
 
-  static const kDefaultExternalLibraryLoaderConfig =
-      ExternalLibraryLoaderConfig(
-        stem: 'lepic_ffi',
-        ioDirectory: null,
-        webPrefix: 'pkg/',
-        wasmBindgenName: 'wasm_bindgen',
-      );
+  static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
+    stem: 'lepic_ffi',
+    ioDirectory: null,
+    webPrefix: 'pkg/',
+    wasmBindgenName: 'wasm_bindgen',
+  );
 }
 
 abstract class RustLibApi extends BaseApi {
@@ -23723,14 +23722,18 @@ class LepicRuntimeImpl extends RustOpaque implements LepicRuntime {
   /// it at the runtime's log level, whether or not a [`LepicRuntime::logs`] stream is
   /// subscribed. Replaces the ring opened before. `dir` should hold nothing else.
   ///
-  /// Only the values of the fields in the LEPIC log vocabulary that say nothing about keys,
-  /// amounts, addresses or hosts are kept; every other value, `relay` and `node` included, is
-  /// written as `[redacted]`. Messages, those of [`LepicRuntime::log_message`] included, the
-  /// kept values and `error` texts are redacted as text: slates, slatepacks, recovery phrases,
-  /// values after key-like names (`password`, `pin`, `seed`, `token`…), amounts, quoted text,
-  /// URLs, emails, IP addresses, host names, ports and home folders are taken out, addresses
-  /// keep only their first and last 4 characters and UUIDs their first 8. `docs/logging.md`
-  /// lists the rules.
+  /// The first line of a ring says `log ring opened` with the core version as `lepic_version`.
+  ///
+  /// The values of the fields in the LEPIC log vocabulary that hold no keys, recovery words or
+  /// amounts are kept, host names (`relay`, `peer_relay`, `node`, `mailbox_host`) and `reason`
+  /// included; every other value, the amounts among them, is written as `[redacted]`. `loss`
+  /// is kept only when it is a short code such as `connect:dns`. Messages, those of
+  /// [`LepicRuntime::log_message`] included, the kept values and `error` texts are redacted
+  /// as text: slates, slatepacks, recovery phrases, values after key-like names (`password`,
+  /// `pin`, `seed`, `token`…), amounts, quoted text, emails and home folders are taken out; a
+  /// URL loses its user, path and query but keeps its host and port; host names and IP
+  /// addresses stay; addresses keep their first 6 and last 4 characters and UUIDs their first
+  /// 8. `docs/logging.md` lists the rules.
   ///
   /// Fails with `InvalidArgument` when `max_bytes` is below 4 KiB or above 16 MiB, and `Io`
   /// when the directory cannot be created or read.
