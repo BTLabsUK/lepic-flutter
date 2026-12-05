@@ -209,6 +209,17 @@ Future<void> scanToEnd(EpicWallet wallet) async {
   expect(events.last.finished, isTrue);
 }
 
+/// Moves the chain past the stem window, 10 blocks, in which the wallet counts a push as held
+/// by the node's stempool, and refreshes so the wallet sees the new tip. The refresh pushes the
+/// transaction again, as it does every 10 blocks; the node refuses that push, so the window
+/// does not start over.
+Future<void> passStemWindow(MockChain chain, EpicWallet wallet) async {
+  chain.mine(count: BigInt.from(11));
+  chain.refusePushes(refusal: MockPushRefusal.lowFee);
+  await wallet.summary(refresh: true);
+  chain.refusePushes();
+}
+
 /// What a stream call delivered: its events, the errors on the stream, and the errors that
 /// escaped to the zone the call was made in.
 typedef StreamOutcome = ({
@@ -1540,7 +1551,118 @@ void main() {
       alice.cancelTransaction(txId: s1.txId),
       throwsWalletError(WalletErrorKind.onChain),
     );
-    expect((await alice.transaction(txId: s1.txId)).status, TxStatus.finalized);
+    // The check that found the kernel on chain confirmed the transaction.
+    expect((await alice.transaction(txId: s1.txId)).status, TxStatus.confirmed);
+  });
+
+  group('node-wallet outcomes', () {
+    Future<(EpicWallet, EpicWallet, int)> postedSend(String name) async {
+      final (alice, bob, _) = await fundedPair(name);
+      final s1 = await alice.createSendSlate(
+        amount: BigInt.from(epic),
+        minimumConfirmations: BigInt.one,
+      );
+      final s2 = await bob.receiveSlate(slateJson: s1.json);
+      await alice.finalizeAndPost(slateJson: s2.json);
+      return (alice, bob, s1.txId);
+    }
+
+    test('cancelling an open send says cancelled', () async {
+      final (alice, bob, _) = await fundedPair('cancel-outcome');
+      final s1 = await alice.createSendSlate(
+        amount: BigInt.from(epic),
+        minimumConfirmations: BigInt.one,
+      );
+      expect(
+        await alice.cancelTransaction(txId: s1.txId),
+        CancelOutcome.cancelled,
+      );
+      expect(
+        (await alice.transaction(txId: s1.txId)).status,
+        TxStatus.cancelled,
+      );
+    });
+
+    test('a posted send the pool lost needs a spend back', () async {
+      final (alice, _, txId) = await postedSend('cancel-posted');
+      await passStemWindow(chain, alice);
+      await expectLater(
+        alice.cancelTransaction(txId: txId),
+        throwsWalletError(WalletErrorKind.needsSpendBack),
+      );
+      expect((await alice.transaction(txId: txId)).status, TxStatus.posted);
+    });
+
+    test('recovering a posted send says recovering', () async {
+      final (alice, _, txId) = await postedSend('recover-outcome');
+      await passStemWindow(chain, alice);
+      final result = await alice.recoverTransaction(txId: txId);
+      expect(result.outcome, RecoverOutcome.recovering);
+      expect(result.transaction.txId, txId);
+      expect(result.transaction.recovery, isNotNull);
+    });
+
+    test('a full scan reports the chain total and the open payment', () async {
+      final (alice, bob, _) = await fundedPair('scan-report');
+      final s1 = await alice.createSendSlate(
+        amount: BigInt.from(epic),
+        minimumConfirmations: BigInt.one,
+      );
+      final events = await alice.scan(deleteUnconfirmed: false).toList();
+      final report = events.last.result!.report!;
+      expect(report.onChain, BigInt.from(10 * epic));
+      final open = report.conflicts.where((c) => c.txId == s1.txId).toList();
+      expect(open, hasLength(1));
+      expect(open.single.action, ConflictAction.listed);
+      expect(open.single.locked, isNot(BigInt.zero));
+    });
+
+    test('a scan with delete unconfirmed and a start height is refused',
+        () async {
+      final (alice, _, _) = await fundedPair('scan-refused');
+      final outcome = await collect(
+        () => alice.scan(
+          startHeight: BigInt.one,
+          deleteUnconfirmed: true,
+        ),
+      );
+      expect(outcome.errors, [isWalletError(WalletErrorKind.invalidArgument)]);
+    });
+
+    test('MockChain mine and refuseNextPush do what they say', () async {
+      final (alice, bob, _) = await fundedPair('mock-calls');
+      final tip = (await alice.summary(refresh: true)).lastConfirmedHeight;
+      chain.mine(count: BigInt.from(3));
+      expect(
+        (await alice.summary(refresh: true)).lastConfirmedHeight,
+        tip + BigInt.from(3),
+      );
+
+      final s1 = await alice.createSendSlate(
+        amount: BigInt.from(epic),
+        minimumConfirmations: BigInt.one,
+      );
+      final s2 = await bob.receiveSlate(slateJson: s1.json);
+      chain.refuseNextPush(refusal: MockPushRefusal.spentInputs);
+      await expectLater(
+        alice.finalizeAndPost(slateJson: s2.json),
+        throwsA(isA<WalletError>()),
+      );
+    });
+
+    test('a send whose input another wallet spent ends cancelled', () async {
+      final (alice, _, txId) = await postedSend('spent-elsewhere');
+      final locked = (await alice.outputs())
+          .where((o) => o.status == OutputStatus.locked);
+      expect(locked, isNotEmpty);
+      for (final o in locked) {
+        chain.spendOutput(commitment: o.commitment);
+      }
+      await alice.summary(refresh: true);
+      await alice.summary(refresh: true);
+      final tx = await alice.transaction(txId: txId);
+      expect(tx.status, TxStatus.cancelled);
+    });
   });
 
   test('every error kind has its documented code', () async {
@@ -2245,11 +2367,13 @@ void main() {
     expect(posted.status, TxStatus.posted);
     expect(posted.recoverable, isTrue);
     expect(posted.recovery, isNull);
+    await passStemWindow(chain, alice);
 
+    // The pool is read first: an unreachable node leaves it unread.
     chain.setNodeUnreachable(unreachable: true);
     await expectLater(
       alice.recoverTransaction(txId: s1.txId),
-      throwsWalletError(WalletErrorKind.nodeUnreachable),
+      throwsWalletError(WalletErrorKind.poolUnread),
     );
     chain.setNodeUnreachable(unreachable: false);
     final unchanged = await alice.transaction(txId: s1.txId);
@@ -2296,13 +2420,6 @@ void main() {
     final s2 = await bob.receiveSlate(slateJson: s1.json);
     await alice.finalizeAndPost(slateJson: s2.json);
 
-    chain.minePushed();
-    await expectLater(
-      alice.recoverTransaction(txId: s1.txId),
-      throwsWalletError(WalletErrorKind.onChain),
-    );
-    expect((await alice.transaction(txId: s1.txId)).recovery, isNull);
-    expect(chain.pushedCount(), 1);
     // The pool is asked before the chain.
     chain.poolPushed();
     await expectLater(
@@ -2312,6 +2429,17 @@ void main() {
     final held = await alice.transaction(txId: s1.txId);
     expect(held.status, TxStatus.posted);
     expect(held.recovery, isNull);
+    expect(chain.pushedCount(), 1);
+
+    // A send the chain holds is refused with OnChain, and the check confirms it.
+    chain.mine(count: BigInt.one);
+    await expectLater(
+      alice.recoverTransaction(txId: s1.txId),
+      throwsWalletError(WalletErrorKind.onChain),
+    );
+    final mined = await alice.transaction(txId: s1.txId);
+    expect(mined.status, TxStatus.confirmed);
+    expect(mined.recovery, isNull);
     expect(chain.pushedCount(), 1);
   });
 

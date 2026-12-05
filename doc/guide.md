@@ -363,6 +363,18 @@ leaves the restore pending.
 in progress that are unspent on chain, deletes outputs that are not on chain yet and cancels their
 transactions, including sends waiting for an answer.
 
+A scan from the beginning of the chain, with or without `deleteUnconfirmed`, puts a `ScanReport`
+in `result.report` of its last event. `onChain` is the value of the default account's unspent and
+locked outputs, what a fresh restore would find. `decided` is false when the node was behind or a
+payment's lookup failed; `conflicts` may then hold payments a later refresh settles. `conflicts`
+lists the payments still open after the chain's decision, in id order, as `ScanConflict`: `txId`,
+`status`, `change`, `locked` and an `action` (`ConflictAction`): `listed` (no
+`deleteUnconfirmed`), `cancelled` (`cancelled` is a `CancelOutcome`), `confirmed`, `spendingBack`
+(`recovery` says where the spend back stands) or `kept` (`kept` is a `ScanKeptReason`, such as
+`inPool`, `poolUnread`, `nodeUnread` or `recoveryOpen`). `WalletSummary.skippedPayments` counts the
+payments a refresh left as they were because a node lookup for them failed; above zero the refresh
+was partial and a later one decides them.
+
 ### Lock and delete
 
 `wallet.lock()` stops the listener and any scan, wipes the root key and ends running calls with
@@ -598,7 +610,13 @@ stored as sent:
 | the answer was received but the node refused the transaction (`NotPosted`, or `posted` false) | `repostTransaction(txId:)` |
 | the send should not go ahead | `cancelTransaction(txId:)` |
 
-`cancelTransaction` fails with `OnChain` or `InPool` when the node holds the finalized transaction.
+`cancelTransaction` returns a `CancelOutcome`: `cancelled` (its inputs are spendable again),
+`alreadyCancelled` (nothing changed) or `spentElsewhere` (another wallet on the phrase spent an
+input, so the send can never be mined: it is closed as cancelled and that input stays spent). It
+fails with `OnChain` or `InPool` when the node holds the finalized transaction, with
+`NeedsSpendBack` when the send was posted and the pool no longer holds it, since the chain may
+still mine it (call `recoverTransaction`), and with `PoolUnread` when the node did not answer the
+pool read (nothing changed; try again).
 
 With Epicbox 3.1.0 a wallet can also tell the relay to cancel a transaction, so the other wallet
 drops it too. `TransactionDetails.relayCancellable` is true when the transaction has a relay
@@ -628,8 +646,10 @@ payloads (`contactPostPayload`) use the same path: they raise no `deliveryChange
 `contactOutbox` does not list them.
 `recoverTransaction(txId:)` gives up a send the network may never mine, once
 `TransactionDetails.recoverable` says it can: it pushes a send to this wallet that spends the send's
-own inputs, so the coins come back and the send can never be mined. The returned details carry the
-`recovery`; the send is `cancelled` once the recovery is done. It fails with `InPool` or `OnChain`
+own inputs, so the coins come back and the send can never be mined. It returns a `RecoverResult`
+with an `outcome` and the send's `transaction`: `recovering` (the details carry the `recovery`; the
+send is `cancelled` once it is done) or `spentElsewhere` (another wallet spent an input, nothing is
+left to recover, and the send was closed as cancelled). It fails with `InPool` or `OnChain`
 when the node holds the send, `RecoveryOpen` while an earlier recovery of it is open, and
 `NotRecoverable` for a send it cannot recover.
 
@@ -656,7 +676,10 @@ every other transaction and once the send leaves `sent`.
 `TransactionDetails.post` (`NodePostView`) holds the wallet's pushes of the finalized transaction
 to the node, and is null until the first push: `attempts`, `lastOutcome` (`accepted`, `refused`
 or `unreachable`), `lastError`, `lastAttemptAtMs`, `acceptedOnce` and `nextAttemptHeight`, the
-height from which a refresh pushes it again while it is `Finalized` or `Posted`.
+height from which a refresh pushes it again while it is `Finalized` or `Posted`. `answer`
+(`NodePostAnswer`) classes the node's latest answer: `accepted` (a pool that held the transaction
+already counts), `alreadyOnChain`, `spentInputs`, `overCapacity`, `chainUnread`, `refused` or
+`unreachable`.
 
 For an `Expired` transaction, `expiredReason` says why the wallet ended it:
 
@@ -1604,6 +1627,8 @@ locked, and `txId` is set.
 | 23 | `changedDuringCancel` | another operation changed the transaction during the cancel; nothing was cancelled |
 | 24 | `onChain` | the node holds the kernel; the transaction cannot be cancelled or recovered |
 | 27 | `inPool` | the node's pool holds the transaction; refresh later |
+| 127 | `needsSpendBack` | the send was posted and the pool no longer holds it, so the chain may still mine it; `recoverTransaction` spends its inputs back |
+| 128 | `poolUnread` | the node did not answer the read of its pool; nothing changed, try again |
 | 31 | `notDelivered` | the invoice or payment is stored but the relay did not take it; cancel it |
 | 45 | `changeTooSmall` | the change cannot split into the requested number of outputs |
 | 46 | `tooHeavy` | the transaction would exceed the input or output limit; send less or consolidate |
@@ -1730,6 +1755,10 @@ the tip block. Pass a phrase of a test wallet only.
 | `minePushed` | mines every posted transaction into the tip block |
 | `poolPushed` | lists every posted transaction in the node's pool, until the next call |
 | `pushedCount` | how many transactions wallets have posted |
+| `mine(count:)` | mines `count` blocks above the tip; each takes what the pool holds |
+| `refuseNextPush(refusal:)`, `refusePushes(refusal:)` | the next post, or every post until called with null, gets a `MockPushRefusal` in place of the node's answer |
+| `spendOutput(commitment:)` | marks a chain output spent, as another wallet on the same phrase would |
+| `setNodeBehind(blocks:)`, `setNodePools(on_:)` | the node reports a tip `blocks` behind; whether the node keeps a pool |
 | `loseNextPostReply` | the next post reaches the pool, but the wallet gets a connection error |
 | `setNodeUnreachable`, `setNodeStalled` | node requests fail, or wait without an answer; `stalledNodeCalls` counts the waiting ones |
 | `setNodeReadyForTxs` | what the node answers to `ready_for_txs`; `null` answers as a node that does not know the method |
