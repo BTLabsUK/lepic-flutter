@@ -218,7 +218,9 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// A send pushed to the node may still be mined, so it is not cancelled: a `Posted` send,
   /// or a `Finalized` one with a push the node took or did not answer (a timeout, an
   /// unreachable node, an error that is not a pool refusal), fails with `NeedsSpendBack`, and
-  /// `recover_transaction` spends it back. The two entries of a send to this wallet are one
+  /// `recover_transaction` spends it back. So does a payment of an invoice once this wallet
+  /// signed it, since the issuer can post it without this wallet; an invoice payment not
+  /// yet signed is cancelled. The two entries of a send to this wallet are one
   /// payment: once pushed, the cancel of either fails with `NeedsSpendBack` naming the
   /// outgoing entry. `TransactionDetails.needs_spend_back` says so before the call.
   ///
@@ -1571,6 +1573,9 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// [`EpicWallet::contact_remove`] or [`EpicWallet::contact_unpair`].
   Future<List<ContactView>> privatePairings();
 
+  /// How the wallet pushes its transactions, as [`EpicWallet::set_push_propagation`] set it.
+  Propagation pushPropagation();
+
   /// [`EpicWallet::receive_slate`] for the slate file at `path`. The answer is also written to
   /// `<path>.response`, as `epic-wallet` names it, for a repeated slate too.
   Future<ReceivedSlate> receiveFile({required String path});
@@ -1589,18 +1594,17 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// mailboxes hold it for the next socket. Does nothing while paused or on a locked wallet.
   void reconnectNetwork();
 
-  /// Recovers send `tx_id` once `TransactionDetails.recoverable` says it can: builds a send
-  /// to this wallet that spends the send's own inputs and pushes it, so the send can never be
-  /// mined and its coins come back. Returns how it ended and the send's details, whose
-  /// `recovery` the push left `Posted`, `Uncertain` (a refresh pushes it again) or `Failed`
-  /// with its `error` when the node refused it. When another wallet on the phrase spent an
-  /// input of the send, nothing is pushed: the outcome is `SpentElsewhere` and the send is
-  /// `Cancelled`. The recovery's two entries are ordinary self-send
-  /// transactions. The send is `Cancelled` once the recovery is `Done`; pay again only then.
-  /// It is the only way back for a send pushed to the node, which `cancel_transaction`
-  /// refuses with `NeedsSpendBack`. For a send to this wallet, either entry may be given:
-  /// the outgoing entry is spent back, and both entries are `Cancelled` once the recovery is
-  /// `Done`.
+  /// Recovers send `tx_id` once `TransactionDetails.recoverable` says it can: builds a send to
+  /// this wallet that spends the send's own inputs and pushes it, so the send can never be mined
+  /// and its coins come back. Returns how it ended and the send's details, whose `recovery` the
+  /// push left `Posted`, `Uncertain` (a refresh pushes it again) or `Failed` with its `error`
+  /// when the node refused it. When another wallet on the phrase spent an input of the send,
+  /// nothing is pushed: the outcome is `SpentElsewhere` and the send is `Cancelled`. The
+  /// recovery's two entries are ordinary self-send transactions. The send is `Cancelled` once the
+  /// recovery is `Done`; pay again only then. It is the only way back for a send pushed to the
+  /// node or a signed invoice payment, which `cancel_transaction` refuses with `NeedsSpendBack`.
+  /// For a send to this wallet, either entry may be given: the outgoing entry is spent back, and
+  /// both entries are `Cancelled` once the recovery is `Done`.
   ///
   /// The recovery pays the fee of its inputs: 0.004 EPIC for one input, 0.003 for two, 0.002
   /// for three and 0.001 for four or more. Inputs worth less than the fee cannot be
@@ -1986,6 +1990,13 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// Fails with `InvalidArgument`, changing nothing, when a host is not a host name, an onion
   /// is not an onion v3 address, a port is 0, or there are more than 256 routes.
   void setOnionRoutes({required List<OnionRoute> routes});
+
+  /// Sets how the wallet pushes its transactions from now on: the finalizes and pushes the
+  /// app asks for, a send to self, and the pushes the wallet makes on its own (a payment or
+  /// answer it finalizes as it arrives, the push again of one the node does not hold, a spend
+  /// back). [`Propagation::Stem`] when the wallet opens; LEPIC stores nothing, so the app sets
+  /// it again after each open. A push under way keeps its own.
+  void setPushPropagation({required Propagation propagation});
 
   /// Moves the open wallet to the node and Epicbox relay `config` names, keeping it unlocked.
   /// Calls running when it starts end first, and calls made while it waits or runs start

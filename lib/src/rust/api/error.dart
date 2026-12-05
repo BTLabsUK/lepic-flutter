@@ -476,9 +476,9 @@ enum WalletErrorKind {
   /// gives up.
   inputsReorged,
 
-  /// The transaction was posted and the node's pool no longer holds it, so the chain may
-  /// still mine it: a cancel cannot end it. `recover_transaction` spends its inputs back to
-  /// this wallet; the send ends once that is mined.
+  /// The transaction left the wallet, posted or a paid invoice, and the node's pool does not hold
+  /// it, so the chain may still mine it: a cancel cannot end it. `recover_transaction` spends its
+  /// inputs back to this wallet; the send ends once that is mined.
   needsSpendBack,
 
   /// The node did not answer the read of its transaction pool, so a transaction it may hold

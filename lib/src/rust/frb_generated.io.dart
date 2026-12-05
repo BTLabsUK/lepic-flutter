@@ -990,6 +990,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Poller dco_decode_poller(dynamic raw);
 
   @protected
+  Propagation dco_decode_propagation(dynamic raw);
+
+  @protected
   QuarantineRetryReport dco_decode_quarantine_retry_report(dynamic raw);
 
   @protected
@@ -2330,6 +2333,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Poller sse_decode_poller(SseDeserializer deserializer);
+
+  @protected
+  Propagation sse_decode_propagation(SseDeserializer deserializer);
 
   @protected
   QuarantineRetryReport sse_decode_quarantine_retry_report(
@@ -3987,6 +3993,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_poller(Poller self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_propagation(Propagation self, SseSerializer serializer);
 
   @protected
   void sse_encode_quarantine_retry_report(
