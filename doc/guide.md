@@ -614,9 +614,15 @@ stored as sent:
 `alreadyCancelled` (nothing changed) or `spentElsewhere` (another wallet on the phrase spent an
 input, so the send can never be mined: it is closed as cancelled and that input stays spent). It
 fails with `OnChain` or `InPool` when the node holds the finalized transaction, with
-`NeedsSpendBack` when the send was posted and the pool no longer holds it, since the chain may
-still mine it (call `recoverTransaction`), and with `PoolUnread` when the node did not answer the
+`NeedsSpendBack` when the send was pushed to the node (posted, or finalized with a push the node
+took or did not answer), since the chain may still mine it (call `recoverTransaction`), and with `PoolUnread` when the node did not answer the
 pool read (nothing changed; try again).
+
+`TransactionDetails.needsSpendBack` is true when a cancel would fail with `NeedsSpendBack`: a
+posted send, a finalized send whose push the node did not refuse, and both entries of such a send
+to the wallet itself. Only `recoverTransaction` ends it; it costs a fee, so say so before the user
+taps Cancel. For a send to the wallet itself either entry may be given; the outgoing one is spent
+back. A send another wallet on the phrase killed has `cancelledReason` `spentElsewhere`.
 
 With Epicbox 3.1.0 a wallet can also tell the relay to cancel a transaction, so the other wallet
 drops it too. `TransactionDetails.relayCancellable` is true when the transaction has a relay
@@ -1758,6 +1764,8 @@ the tip block. Pass a phrase of a test wallet only.
 | `mine(count:)` | mines `count` blocks above the tip; each takes what the pool holds |
 | `refuseNextPush(refusal:)`, `refusePushes(refusal:)` | the next post, or every post until called with null, gets a `MockPushRefusal` in place of the node's answer |
 | `spendOutput(commitment:)` | marks a chain output spent, as another wallet on the same phrase would |
+| `expectInvalidPushes` | lets the node refuse an invalid push (a spent input) without the mock panicking when it is dropped; `spendOutput` calls it |
+| `setKernelLookupsFailing(failing:)` | while on, every kernel lookup fails, so a refresh leaves payments for the next one and `skippedPayments` is above zero |
 | `setNodeBehind(blocks:)`, `setNodePools(on_:)` | the node reports a tip `blocks` behind; whether the node keeps a pool |
 | `loseNextPostReply` | the next post reaches the pool, but the wallet gets a connection error |
 | `setNodeUnreachable`, `setNodeStalled` | node requests fail, or wait without an answer; `stalledNodeCalls` counts the waiting ones |

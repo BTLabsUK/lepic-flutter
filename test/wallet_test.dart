@@ -1646,22 +1646,73 @@ void main() {
       chain.refuseNextPush(refusal: MockPushRefusal.spentInputs);
       await expectLater(
         alice.finalizeAndPost(slateJson: s2.json),
-        throwsA(isA<WalletError>()),
+        throwsWalletError(WalletErrorKind.notPosted),
       );
+      final tx = await alice.transaction(txId: s1.txId);
+      expect(tx.status, TxStatus.finalized);
+      expect(tx.needsSpendBack, isFalse);
     });
 
-    test('a send whose input another wallet spent ends cancelled', () async {
-      final (alice, _, txId) = await postedSend('spent-elsewhere');
+    Future<void> spendLockedInputs(EpicWallet alice) async {
       final locked = (await alice.outputs())
           .where((o) => o.status == OutputStatus.locked);
       expect(locked, isNotEmpty);
       for (final o in locked) {
         chain.spendOutput(commitment: o.commitment);
       }
+    }
+
+    test('a send whose input another wallet spent ends cancelled', () async {
+      final (alice, _, txId) = await postedSend('spent-elsewhere');
+      await spendLockedInputs(alice);
       await alice.summary(refresh: true);
       await alice.summary(refresh: true);
       final tx = await alice.transaction(txId: txId);
       expect(tx.status, TxStatus.cancelled);
+      expect(tx.cancelledReason, CancelledReason.spentElsewhere);
+    });
+
+    test('cancelling an open send whose input was spent says spentElsewhere',
+        () async {
+      final (alice, _, _) = await fundedPair('cancel-spent-elsewhere');
+      final s1 = await alice.createSendSlate(
+        amount: BigInt.from(epic),
+        minimumConfirmations: BigInt.one,
+      );
+      await spendLockedInputs(alice);
+      expect(
+        await alice.cancelTransaction(txId: s1.txId),
+        CancelOutcome.spentElsewhere,
+      );
+    });
+
+    test('needsSpendBack is true on a posted send, false before finalize',
+        () async {
+      final (alice, bob, _) = await fundedPair('needs-spend-back');
+      final s1 = await alice.createSendSlate(
+        amount: BigInt.from(epic),
+        minimumConfirmations: BigInt.one,
+      );
+      expect((await alice.transaction(txId: s1.txId)).needsSpendBack, isFalse);
+      final s2 = await bob.receiveSlate(slateJson: s1.json);
+      await alice.finalizeAndPost(slateJson: s2.json);
+      final tx = await alice.transaction(txId: s1.txId);
+      expect(tx.status, TxStatus.posted);
+      expect(tx.needsSpendBack, isTrue);
+    });
+
+    test('failing kernel lookups leave the payment for the next refresh',
+        () async {
+      final (alice, _, txId) = await postedSend('lookups-failing');
+      chain.setKernelLookupsFailing(failing: true);
+      final failed = await alice.summary(refresh: true);
+      expect(failed.skippedPayments, greaterThan(BigInt.zero));
+      expect((await alice.transaction(txId: txId)).status, TxStatus.posted);
+      chain.setKernelLookupsFailing(failing: false);
+      chain.minePushed();
+      final ok = await alice.summary(refresh: true);
+      expect(ok.skippedPayments, BigInt.zero);
+      expect((await alice.transaction(txId: txId)).status, TxStatus.confirmed);
     });
   });
 

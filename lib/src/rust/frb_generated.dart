@@ -82,7 +82,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1908157392;
+  int get rustContentHash => -976504802;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -1124,6 +1124,8 @@ abstract class RustLibApi extends BaseApi {
     required PinSettings pin,
   });
 
+  void crateApiTestingMockChainExpectInvalidPushes({required MockChain that});
+
   void crateApiTestingMockChainFund({
     required MockChain that,
     required String mnemonic,
@@ -1175,6 +1177,11 @@ abstract class RustLibApi extends BaseApi {
   void crateApiTestingMockChainSetHeight({
     required MockChain that,
     required BigInt height,
+  });
+
+  void crateApiTestingMockChainSetKernelLookupsFailing({
+    required MockChain that,
+    required bool failing,
   });
 
   void crateApiTestingMockChainSetNodeBehind({
@@ -8953,6 +8960,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  void crateApiTestingMockChainExpectInvalidPushes({required MockChain that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMockChain(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 187,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiTestingMockChainExpectInvalidPushesConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTestingMockChainExpectInvalidPushesConstMeta =>
+      const TaskConstMeta(
+        debugName: "MockChain_expect_invalid_pushes",
+        argNames: ["that"],
+      );
+
+  @override
   void crateApiTestingMockChainFund({
     required MockChain that,
     required String mnemonic,
@@ -8975,7 +9015,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 187,
+            funcId: 188,
           )!;
         },
         codec: SseCodec(
@@ -9008,7 +9048,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 188,
+            funcId: 189,
           )!;
         },
         codec: SseCodec(
@@ -9038,7 +9078,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 189,
+            funcId: 190,
           )!;
         },
         codec: SseCodec(
@@ -9075,7 +9115,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 190,
+            funcId: 191,
           )!;
         },
         codec: SseCodec(
@@ -9108,7 +9148,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 191,
+            funcId: 192,
           )!;
         },
         codec: SseCodec(
@@ -9138,7 +9178,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 192,
+            funcId: 193,
           )!;
         },
         codec: SseCodec(
@@ -9169,7 +9209,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 193,
+            funcId: 194,
           )!;
         },
         codec: SseCodec(
@@ -9202,7 +9242,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 194,
+            funcId: 195,
           )!;
         },
         codec: SseCodec(
@@ -9235,7 +9275,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 195,
+            funcId: 196,
           )!;
         },
         codec: SseCodec(
@@ -9272,7 +9312,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 196,
+            funcId: 197,
           )!;
         },
         codec: SseCodec(
@@ -9309,7 +9349,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 197,
+            funcId: 198,
           )!;
         },
         codec: SseCodec(
@@ -9346,7 +9386,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 198,
+            funcId: 199,
           )!;
         },
         codec: SseCodec(
@@ -9389,7 +9429,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 199,
+            funcId: 200,
           )!;
         },
         codec: SseCodec(
@@ -9427,7 +9467,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 200,
+            funcId: 201,
           )!;
         },
         codec: SseCodec(
@@ -9448,6 +9488,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  void crateApiTestingMockChainSetKernelLookupsFailing({
+    required MockChain that,
+    required bool failing,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMockChain(
+            that,
+            serializer,
+          );
+          sse_encode_bool(failing, serializer);
+          return pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 202,
+          )!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiTestingMockChainSetKernelLookupsFailingConstMeta,
+        argValues: [that, failing],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTestingMockChainSetKernelLookupsFailingConstMeta =>
+      const TaskConstMeta(
+        debugName: "MockChain_set_kernel_lookups_failing",
+        argNames: ["that", "failing"],
+      );
+
+  @override
   void crateApiTestingMockChainSetNodeBehind({
     required MockChain that,
     required BigInt blocks,
@@ -9464,7 +9541,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 201,
+            funcId: 203,
           )!;
         },
         codec: SseCodec(
@@ -9501,7 +9578,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 202,
+            funcId: 204,
           )!;
         },
         codec: SseCodec(
@@ -9538,7 +9615,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 203,
+            funcId: 205,
           )!;
         },
         codec: SseCodec(
@@ -9575,7 +9652,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 204,
+            funcId: 206,
           )!;
         },
         codec: SseCodec(
@@ -9612,7 +9689,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 205,
+            funcId: 207,
           )!;
         },
         codec: SseCodec(
@@ -9649,7 +9726,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 206,
+            funcId: 208,
           )!;
         },
         codec: SseCodec(
@@ -9682,7 +9759,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 207,
+            funcId: 209,
           )!;
         },
         codec: SseCodec(
@@ -9712,7 +9789,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 208,
+            funcId: 210,
           )!;
         },
         codec: SseCodec(
@@ -9747,7 +9824,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 209,
+            funcId: 211,
           )!;
         },
         codec: SseCodec(
@@ -9784,7 +9861,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 210,
+            funcId: 212,
           )!;
         },
         codec: SseCodec(
@@ -9817,7 +9894,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 211,
+            funcId: 213,
           )!;
         },
         codec: SseCodec(
@@ -9854,7 +9931,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 212,
+            funcId: 214,
           )!;
         },
         codec: SseCodec(
@@ -9895,7 +9972,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 213,
+            funcId: 215,
             port: port_,
           );
         },
@@ -9940,7 +10017,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 214,
+            funcId: 216,
             port: port_,
           );
         },
@@ -9973,7 +10050,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 215,
+            funcId: 217,
             port: port_,
           );
         },
@@ -10013,7 +10090,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 216,
+            funcId: 218,
             port: port_,
           );
         },
@@ -10049,7 +10126,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 217,
+            funcId: 219,
             port: port_,
           );
         },
@@ -10079,7 +10156,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 218,
+            funcId: 220,
             port: port_,
           );
         },
@@ -10106,7 +10183,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 219,
+            funcId: 221,
             port: port_,
           );
         },
@@ -10137,7 +10214,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 220,
+            funcId: 222,
           )!;
         },
         codec: SseCodec(
@@ -10173,7 +10250,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 221,
+            funcId: 223,
           )!;
         },
         codec: SseCodec(
@@ -10205,7 +10282,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 222,
+            funcId: 224,
           )!;
         },
         codec: SseCodec(
@@ -10238,7 +10315,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 223,
+            funcId: 225,
           )!;
         },
         codec: SseCodec(
@@ -10267,7 +10344,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 224,
+            funcId: 226,
             port: port_,
           );
         },
@@ -10294,7 +10371,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 225,
+            funcId: 227,
             port: port_,
           );
         },
@@ -10326,7 +10403,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 226,
+            funcId: 228,
             port: port_,
           );
         },
@@ -10365,7 +10442,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 227,
+            funcId: 229,
             port: port_,
           );
         },
@@ -10394,7 +10471,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 228,
+            funcId: 230,
             port: port_,
           );
         },
@@ -10438,7 +10515,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 229,
+            funcId: 231,
             port: port_,
           );
         },
@@ -10469,7 +10546,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 230,
+            funcId: 232,
           )!;
         },
         codec: SseCodec(
@@ -10503,7 +10580,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 231,
+            funcId: 233,
           )!;
         },
         codec: SseCodec(
@@ -10533,7 +10610,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 232,
+            funcId: 234,
           )!;
         },
         codec: SseCodec(
@@ -10560,7 +10637,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 233,
+            funcId: 235,
           )!;
         },
         codec: SseCodec(
@@ -10598,7 +10675,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 234,
+            funcId: 236,
           )!;
         },
         codec: SseCodec(
@@ -10630,7 +10707,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 235,
+            funcId: 237,
             port: port_,
           );
         },
@@ -10671,7 +10748,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 236,
+            funcId: 238,
             port: port_,
           );
         },
@@ -10705,7 +10782,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 237,
+            funcId: 239,
           )!;
         },
         codec: SseCodec(
@@ -13841,8 +13918,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TransactionDetails dco_decode_transaction_details(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 40)
-      throw Exception('unexpected arr length: expect 40 but see ${arr.length}');
+    if (arr.length != 41)
+      throw Exception('unexpected arr length: expect 41 but see ${arr.length}');
     return TransactionDetails(
       txId: dco_decode_u_32(arr[0]),
       direction: dco_decode_tx_direction(arr[1]),
@@ -13880,10 +13957,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       recovery: dco_decode_opt_box_autoadd_transaction_recovery(arr[33]),
       recoveryOf: dco_decode_opt_box_autoadd_u_32(arr[34]),
       recoverable: dco_decode_bool(arr[35]),
-      delivery: dco_decode_opt_box_autoadd_delivery_view(arr[36]),
-      post: dco_decode_opt_box_autoadd_node_post_view(arr[37]),
-      receivedAtEpic1: dco_decode_bool(arr[38]),
-      chainReplaced: dco_decode_opt_box_autoadd_chain_replaced(arr[39]),
+      needsSpendBack: dco_decode_bool(arr[36]),
+      delivery: dco_decode_opt_box_autoadd_delivery_view(arr[37]),
+      post: dco_decode_opt_box_autoadd_node_post_view(arr[38]),
+      receivedAtEpic1: dco_decode_bool(arr[39]),
+      chainReplaced: dco_decode_opt_box_autoadd_chain_replaced(arr[40]),
     );
   }
 
@@ -18085,6 +18163,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
     var var_recoveryOf = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_recoverable = sse_decode_bool(deserializer);
+    var var_needsSpendBack = sse_decode_bool(deserializer);
     var var_delivery = sse_decode_opt_box_autoadd_delivery_view(deserializer);
     var var_post = sse_decode_opt_box_autoadd_node_post_view(deserializer);
     var var_receivedAtEpic1 = sse_decode_bool(deserializer);
@@ -18128,6 +18207,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       recovery: var_recovery,
       recoveryOf: var_recoveryOf,
       recoverable: var_recoverable,
+      needsSpendBack: var_needsSpendBack,
       delivery: var_delivery,
       post: var_post,
       receivedAtEpic1: var_receivedAtEpic1,
@@ -21986,6 +22066,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_transaction_recovery(self.recovery, serializer);
     sse_encode_opt_box_autoadd_u_32(self.recoveryOf, serializer);
     sse_encode_bool(self.recoverable, serializer);
+    sse_encode_bool(self.needsSpendBack, serializer);
     sse_encode_opt_box_autoadd_delivery_view(self.delivery, serializer);
     sse_encode_opt_box_autoadd_node_post_view(self.post, serializer);
     sse_encode_bool(self.receivedAtEpic1, serializer);
@@ -22285,16 +22366,23 @@ class EpicWalletImpl extends RustOpaque implements EpicWallet {
   void cancelScan() =>
       RustLib.instance.api.crateApiWalletEpicWalletCancelScan(that: this);
 
-  /// Cancels a transaction that was not posted and unlocks its outputs, and says how it
-  /// ended: cancelled now, cancelled already, or closed as cancelled because another wallet
-  /// on the phrase spent an input of it. Cancelling an invoice this wallet issued withdraws
-  /// it. A `Finalized` transaction stays cancellable; its kernel is still watched.
+  /// Cancels a transaction that was not pushed to the node and unlocks its outputs, and says
+  /// how it ended: cancelled now, cancelled already, or closed as cancelled because another
+  /// wallet on the phrase spent an input of it. Cancelling an invoice this wallet issued
+  /// withdraws it. A `Finalized` send never pushed, or refused by the node's pool at every
+  /// push, stays cancellable; its kernel is still watched.
   ///
-  /// Fails with `OnChain` or `InPool` when the node's chain or pool holds the kernel of a
-  /// finalized transaction, `NeedsSpendBack` for a posted one the pool no longer holds
-  /// (`recover_transaction` spends it back), `PoolUnread` when the node did not answer the
-  /// pool read, and `NodeUnreachable` when the node cannot be asked. Nothing changes on a
-  /// failure.
+  /// A send pushed to the node may still be mined, so it is not cancelled: a `Posted` send,
+  /// or a `Finalized` one with a push the node took or did not answer (a timeout, an
+  /// unreachable node, an error that is not a pool refusal), fails with `NeedsSpendBack`, and
+  /// `recover_transaction` spends it back. The two entries of a send to this wallet are one
+  /// payment: once pushed, the cancel of either fails with `NeedsSpendBack` naming the
+  /// outgoing entry. `TransactionDetails.needs_spend_back` says so before the call.
+  ///
+  /// Also fails with `OnChain` or `InPool` when the node's chain or pool holds the kernel of
+  /// a finalized transaction, `PoolUnread` when the node did not answer the pool read, and
+  /// `NodeUnreachable` when the node cannot be asked or its tip is below the wallet's last
+  /// refresh. Nothing changes on a failure.
   Future<CancelOutcome> cancelTransaction({required int txId}) => RustLib
       .instance
       .api
@@ -23947,6 +24035,10 @@ class EpicWalletImpl extends RustOpaque implements EpicWallet {
   /// input of the send, nothing is pushed: the outcome is `SpentElsewhere` and the send is
   /// `Cancelled`. The recovery's two entries are ordinary self-send
   /// transactions. The send is `Cancelled` once the recovery is `Done`; pay again only then.
+  /// It is the only way back for a send pushed to the node, which `cancel_transaction`
+  /// refuses with `NeedsSpendBack`. For a send to this wallet, either entry may be given:
+  /// the outgoing entry is spent back, and both entries are `Cancelled` once the recovery is
+  /// `Done`.
   ///
   /// The recovery pays the fee of its inputs: 0.004 EPIC for one input, 0.003 for two, 0.002
   /// for three and 0.001 for four or more. Inputs worth less than the fee cannot be
@@ -23956,7 +24048,7 @@ class EpicWalletImpl extends RustOpaque implements EpicWallet {
   /// kernel, `RecoveryOpen` while an earlier recovery of it is open, `NotRecoverable` when it
   /// is not a recoverable send, `InvalidArgument` for an unknown transaction, `PoolUnread`
   /// when the node did not answer the pool read, and `Offline` or `NodeUnreachable` when the
-  /// node cannot be asked.
+  /// node cannot be asked or its tip is below the wallet's last refresh.
   Future<RecoverResult> recoverTransaction({required int txId}) => RustLib
       .instance
       .api
@@ -24724,6 +24816,13 @@ class MockChainImpl extends RustOpaque implements MockChain {
         RustLib.instance.api.rust_arc_decrement_strong_count_MockChainPtr,
   );
 
+  /// Lets the node refuse a push it checks as invalid (a spent input, a double spend)
+  /// without failing the test. Without it, dropping the mock after such a refusal panics,
+  /// so a test of how the app handles one aborts. [`MockChain::spend_output`] calls it; a
+  /// refusal [`MockChain::refuse_next_push`] scripts needs no call.
+  void expectInvalidPushes() => RustLib.instance.api
+      .crateApiTestingMockChainExpectInvalidPushes(that: this);
+
   /// Mines a plain output of `amount` for key `m/0/0/<child>` of the wallet with `mnemonic`
   /// into the tip block. The phrase is a test wallet's; never pass a real one.
   void fund({
@@ -24799,6 +24898,16 @@ class MockChainImpl extends RustOpaque implements MockChain {
 
   void setHeight({required BigInt height}) => RustLib.instance.api
       .crateApiTestingMockChainSetHeight(that: this, height: height);
+
+  /// While `failing`, every kernel lookup fails with an HTTP 500, as a node that cannot
+  /// answer one: a refresh leaves each payment that needs a lookup for the next refresh
+  /// and counts it in `WalletSummary.skipped_payments`. Off, as until this is called, the
+  /// node answers lookups again.
+  void setKernelLookupsFailing({required bool failing}) =>
+      RustLib.instance.api.crateApiTestingMockChainSetKernelLookupsFailing(
+        that: this,
+        failing: failing,
+      );
 
   /// Lowers the tip the node answers by `blocks`, as a node that is behind the chain its
   /// wallets saw. The outputs and kernels above it stay.

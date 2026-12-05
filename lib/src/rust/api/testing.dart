@@ -17,6 +17,12 @@ import 'types.dart';
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MockChain>>
 abstract class MockChain implements RustOpaqueInterface {
+  /// Lets the node refuse a push it checks as invalid (a spent input, a double spend)
+  /// without failing the test. Without it, dropping the mock after such a refusal panics,
+  /// so a test of how the app handles one aborts. [`MockChain::spend_output`] calls it; a
+  /// refusal [`MockChain::refuse_next_push`] scripts needs no call.
+  void expectInvalidPushes();
+
   /// Mines a plain output of `amount` for key `m/0/0/<child>` of the wallet with `mnemonic`
   /// into the tip block. The phrase is a test wallet's; never pass a real one.
   void fund({
@@ -73,6 +79,12 @@ abstract class MockChain implements RustOpaqueInterface {
   });
 
   void setHeight({required BigInt height});
+
+  /// While `failing`, every kernel lookup fails with an HTTP 500, as a node that cannot
+  /// answer one: a refresh leaves each payment that needs a lookup for the next refresh
+  /// and counts it in `WalletSummary.skipped_payments`. Off, as until this is called, the
+  /// node answers lookups again.
+  void setKernelLookupsFailing({required bool failing});
 
   /// Lowers the tip the node answers by `blocks`, as a node that is behind the chain its
   /// wallets saw. The outputs and kernels above it stay.

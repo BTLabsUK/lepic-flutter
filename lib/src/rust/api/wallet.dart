@@ -209,16 +209,23 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// is not affected.
   void cancelScan();
 
-  /// Cancels a transaction that was not posted and unlocks its outputs, and says how it
-  /// ended: cancelled now, cancelled already, or closed as cancelled because another wallet
-  /// on the phrase spent an input of it. Cancelling an invoice this wallet issued withdraws
-  /// it. A `Finalized` transaction stays cancellable; its kernel is still watched.
+  /// Cancels a transaction that was not pushed to the node and unlocks its outputs, and says
+  /// how it ended: cancelled now, cancelled already, or closed as cancelled because another
+  /// wallet on the phrase spent an input of it. Cancelling an invoice this wallet issued
+  /// withdraws it. A `Finalized` send never pushed, or refused by the node's pool at every
+  /// push, stays cancellable; its kernel is still watched.
   ///
-  /// Fails with `OnChain` or `InPool` when the node's chain or pool holds the kernel of a
-  /// finalized transaction, `NeedsSpendBack` for a posted one the pool no longer holds
-  /// (`recover_transaction` spends it back), `PoolUnread` when the node did not answer the
-  /// pool read, and `NodeUnreachable` when the node cannot be asked. Nothing changes on a
-  /// failure.
+  /// A send pushed to the node may still be mined, so it is not cancelled: a `Posted` send,
+  /// or a `Finalized` one with a push the node took or did not answer (a timeout, an
+  /// unreachable node, an error that is not a pool refusal), fails with `NeedsSpendBack`, and
+  /// `recover_transaction` spends it back. The two entries of a send to this wallet are one
+  /// payment: once pushed, the cancel of either fails with `NeedsSpendBack` naming the
+  /// outgoing entry. `TransactionDetails.needs_spend_back` says so before the call.
+  ///
+  /// Also fails with `OnChain` or `InPool` when the node's chain or pool holds the kernel of
+  /// a finalized transaction, `PoolUnread` when the node did not answer the pool read, and
+  /// `NodeUnreachable` when the node cannot be asked or its tip is below the wallet's last
+  /// refresh. Nothing changes on a failure.
   Future<CancelOutcome> cancelTransaction({required int txId});
 
   /// Changes the password of a wallet from [`EpicWallet::create`] or
@@ -1590,6 +1597,10 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// input of the send, nothing is pushed: the outcome is `SpentElsewhere` and the send is
   /// `Cancelled`. The recovery's two entries are ordinary self-send
   /// transactions. The send is `Cancelled` once the recovery is `Done`; pay again only then.
+  /// It is the only way back for a send pushed to the node, which `cancel_transaction`
+  /// refuses with `NeedsSpendBack`. For a send to this wallet, either entry may be given:
+  /// the outgoing entry is spent back, and both entries are `Cancelled` once the recovery is
+  /// `Done`.
   ///
   /// The recovery pays the fee of its inputs: 0.004 EPIC for one input, 0.003 for two, 0.002
   /// for three and 0.001 for four or more. Inputs worth less than the fee cannot be
@@ -1599,7 +1610,7 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// kernel, `RecoveryOpen` while an earlier recovery of it is open, `NotRecoverable` when it
   /// is not a recoverable send, `InvalidArgument` for an unknown transaction, `PoolUnread`
   /// when the node did not answer the pool read, and `Offline` or `NodeUnreachable` when the
-  /// node cannot be asked.
+  /// node cannot be asked or its tip is below the wallet's last refresh.
   Future<RecoverResult> recoverTransaction({required int txId});
 
   /// `summary(refresh: true)` as a stream: a first event at 0 percent, then one with

@@ -32,6 +32,11 @@ enum CancelledReason {
   /// A recovery spent the send's inputs back to this wallet and reached its confirmations,
   /// so the send can never be mined.
   recovered,
+
+  /// Another wallet on the same phrase spent the send's inputs while it was still open
+  /// (`Sent`, `Finalized` or `Posted`), so the send can never be mined. For a send to the wallet itself, both entries.
+  /// A send the user cancelled keeps no reason, even when its freed inputs were spent later.
+  spentElsewhere,
 }
 
 /// Which Epic chain the wallet talks to.
@@ -3559,9 +3564,6 @@ enum ScanKeptReason {
   /// A spend back of it, or of the payment it spends back, is open.
   recoveryOpen,
 
-  /// The other entry of a send to the wallet itself is posted.
-  partnerPosted,
-
   /// The node refused its spend back; the error is on the recovery.
   spendBackRefused,
 
@@ -4380,7 +4382,8 @@ class TransactionDetails {
   final ExpiredReason? expiredReason;
 
   /// For status `Cancelled`: why the wallet ended it. `None` for any other status, and for a
-  /// send the user or its counterparty cancelled.
+  /// send the user or its counterparty cancelled, even when its freed inputs were spent
+  /// later.
   final CancelledReason? cancelledReason;
 
   /// The latest recovery of this send (`EpicWallet::recover_transaction`), in any state.
@@ -4395,8 +4398,15 @@ class TransactionDetails {
   /// Whether `EpicWallet::recover_transaction` takes the transaction by what the wallet
   /// stores: a send that is finalized, posted, cancelled or expired, with no open recovery,
   /// whose inputs are all held for it and pay the recovery's fee. The node may still refuse
-  /// it: the call then fails with `InPool` or `OnChain`.
+  /// it: the call then fails with `InPool` or `OnChain`. A send pushed to the node, which
+  /// `EpicWallet::cancel_transaction` refuses with `NeedsSpendBack`, ends only this way.
   final bool recoverable;
+
+  /// Whether `EpicWallet::cancel_transaction` refuses the transaction with `NeedsSpendBack`:
+  /// it, or the other entry of its send to the wallet itself, was pushed to the node and may
+  /// still be mined. Only `EpicWallet::recover_transaction` then spends its inputs again, at
+  /// the cost of a fee: say so before the user taps Cancel.
+  final bool needsSpendBack;
 
   /// Where the post of the payment's slate stands, when the wallet posted it to a route of
   /// an epic1 link or a contact's mailbox. `None` before the first post and for any other
@@ -4454,6 +4464,7 @@ class TransactionDetails {
     this.recovery,
     this.recoveryOf,
     required this.recoverable,
+    required this.needsSpendBack,
     this.delivery,
     this.post,
     required this.receivedAtEpic1,
@@ -4498,6 +4509,7 @@ class TransactionDetails {
       recovery.hashCode ^
       recoveryOf.hashCode ^
       recoverable.hashCode ^
+      needsSpendBack.hashCode ^
       delivery.hashCode ^
       post.hashCode ^
       receivedAtEpic1.hashCode ^
@@ -4544,6 +4556,7 @@ class TransactionDetails {
           recovery == other.recovery &&
           recoveryOf == other.recoveryOf &&
           recoverable == other.recoverable &&
+          needsSpendBack == other.needsSpendBack &&
           delivery == other.delivery &&
           post == other.post &&
           receivedAtEpic1 == other.receivedAtEpic1 &&
