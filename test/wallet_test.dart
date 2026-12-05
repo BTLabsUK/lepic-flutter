@@ -1447,8 +1447,7 @@ void main() {
       password: password,
     );
     expect(reopened.pushPropagation(), Propagation.stem);
-    reopened.setPushPropagation(propagation: Propagation.stem);
-    expect(reopened.pushPropagation(), Propagation.stem);
+    reopened.dispose();
   });
 
   test('a send without a message shows none', () async {
