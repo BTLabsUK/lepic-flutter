@@ -1426,6 +1426,31 @@ void main() {
     }
   });
 
+  test('the push propagation is stem on each open and is never stored', () async {
+    final store = MemoryStore();
+    final dir = walletDir('push-propagation');
+    final wallet = await EpicWallet.create(
+      runtime: runtime,
+      config: configFor(dir),
+      store: lepicSecretStore(store),
+      password: password,
+    );
+    expect(wallet.pushPropagation(), Propagation.stem);
+    wallet.setPushPropagation(propagation: Propagation.fluff);
+    expect(wallet.pushPropagation(), Propagation.fluff);
+    wallet.dispose();
+
+    final reopened = await EpicWallet.open(
+      runtime: runtime,
+      config: configFor(dir),
+      store: lepicSecretStore(store),
+      password: password,
+    );
+    expect(reopened.pushPropagation(), Propagation.stem);
+    reopened.setPushPropagation(propagation: Propagation.stem);
+    expect(reopened.pushPropagation(), Propagation.stem);
+  });
+
   test('a send without a message shows none', () async {
     final (alice, _, _) = await fundedPair('message-none');
     final s1 = await alice.createSendSlate(

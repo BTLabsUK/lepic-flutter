@@ -349,6 +349,7 @@ password clears the count ([PIN rules](#pin-rules)). Attempts of one runtime run
 | `transactions()`, `transaction(txId:)` | transaction records |
 | `outputs()` | every output of the default account, spent ones included |
 | `minimumConfirmations()`, `setMinimumConfirmations(count:)` | the confirmations an output needs to count as spendable; 6 until changed |
+| `pushPropagation()`, `setPushPropagation(propagation:)` | how the wallet pushes its transactions to its node, a `Propagation` (`stem` or `fluff`); `stem` on every open, never stored (see [Push propagation](#push-propagation)) |
 
 A scan stores every page of outputs as it goes, so a cancelled or failed scan leaves the wallet
 consistent. The next scan with the same arguments resumes after the last stored page.
@@ -614,13 +615,17 @@ stored as sent:
 `alreadyCancelled` (nothing changed) or `spentElsewhere` (another wallet on the phrase spent an
 input, so the send can never be mined: it is closed as cancelled and that input stays spent). It
 fails with `OnChain` or `InPool` when the node holds the finalized transaction, with
-`NeedsSpendBack` when the send was pushed to the node (posted, or finalized with a push the node
-took or did not answer), since the chain may still mine it (call `recoverTransaction`), and with `PoolUnread` when the node did not answer the
-pool read (nothing changed; try again).
+`NeedsSpendBack` when the chain may still mine the payment (call `recoverTransaction`), and with
+`PoolUnread` when the node did not answer the pool read (nothing changed; try again). The chain
+may still mine a send that was pushed to the node (posted, or finalized with a push the node took
+or did not answer), and the payment of an invoice this wallet signed (state sent, its signed answer
+stored): the issuer may still post it. An invoice this wallet issued and a payment it has not
+signed cancel plainly.
 
 `TransactionDetails.needsSpendBack` is true when a cancel would fail with `NeedsSpendBack`: a
-posted send, a finalized send whose push the node did not refuse, and both entries of such a send
-to the wallet itself. Only `recoverTransaction` ends it; it costs a fee, so say so before the user
+posted send, a finalized send whose push the node did not refuse, the payment of an invoice this
+wallet signed, and both entries of a send to the wallet itself. `recoverable` is true for the same
+payments. Only `recoverTransaction` ends it; it costs a fee, so say so before the user
 taps Cancel. For a send to the wallet itself either entry may be given; the outgoing one is spent
 back. A send another wallet on the phrase killed has `cancelledReason` `spentElsewhere`.
 
@@ -657,7 +662,25 @@ with an `outcome` and the send's `transaction`: `recovering` (the details carry 
 send is `cancelled` once it is done) or `spentElsewhere` (another wallet spent an input, nothing is
 left to recover, and the send was closed as cancelled). It fails with `InPool` or `OnChain`
 when the node holds the send, `RecoveryOpen` while an earlier recovery of it is open, and
-`NotRecoverable` for a send it cannot recover.
+`NotRecoverable` for a send it cannot recover. Once a recovery of a payment is stored, even one
+that failed, the wallet no longer offers the payment: a resend of it is refused and its outbox
+posts end.
+
+### Push propagation
+
+`wallet.setPushPropagation(propagation: Propagation.fluff)` sets how the wallet pushes
+transactions to its node: `Propagation.stem` sends one through a few peers before it spreads, which
+hides where it came from; `Propagation.fluff` sends it to all peers at once. `wallet.pushPropagation()`
+reads the value. Both are synchronous. A wallet is on `stem` when it opens and LEPIC stores
+nothing, so the app calls `setPushPropagation` after each open, and again when the user changes the
+setting. A push under way keeps the value it started with.
+
+The value applies to every push the wallet makes: `finalizeAndPost`, `finalizeFile`,
+`sealedFinalize`, `inPersonFinalize`, the finalize of an HTTP or Tor payee's direct answer,
+`repostTransaction`, `sendToSelf`, `recoverTransaction`, and the pushes the wallet makes on its own
+(the push again of a transaction the node does not hold at a refresh, the finalize of a payment or
+answer as it arrives, a spend back). The explicit pushes pushed by fluff in earlier versions; they
+now follow the wallet's value, so a host that wants fluff sets it.
 
 ### Transaction details
 
@@ -1633,7 +1656,7 @@ locked, and `txId` is set.
 | 23 | `changedDuringCancel` | another operation changed the transaction during the cancel; nothing was cancelled |
 | 24 | `onChain` | the node holds the kernel; the transaction cannot be cancelled or recovered |
 | 27 | `inPool` | the node's pool holds the transaction; refresh later |
-| 127 | `needsSpendBack` | the send was posted and the pool no longer holds it, so the chain may still mine it; `recoverTransaction` spends its inputs back |
+| 127 | `needsSpendBack` | the send was posted and the pool no longer holds it, or it pays an invoice this wallet signed, so the chain may still mine it; `recoverTransaction` spends its inputs back |
 | 128 | `poolUnread` | the node did not answer the read of its pool; nothing changed, try again |
 | 31 | `notDelivered` | the invoice or payment is stored but the relay did not take it; cancel it |
 | 45 | `changeTooSmall` | the change cannot split into the requested number of outputs |
