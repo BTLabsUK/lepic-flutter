@@ -232,6 +232,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
+  CancelOutcome dco_decode_box_autoadd_cancel_outcome(dynamic raw);
+
+  @protected
   CancelledReason dco_decode_box_autoadd_cancelled_reason(dynamic raw);
 
   @protected
@@ -294,6 +297,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ListingRef dco_decode_box_autoadd_listing_ref(dynamic raw);
 
   @protected
+  MockPushRefusal dco_decode_box_autoadd_mock_push_refusal(dynamic raw);
+
+  @protected
   NodePostView dco_decode_box_autoadd_node_post_view(dynamic raw);
 
   @protected
@@ -321,6 +327,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ScanFound dco_decode_box_autoadd_scan_found(dynamic raw);
+
+  @protected
+  ScanKeptReason dco_decode_box_autoadd_scan_kept_reason(dynamic raw);
+
+  @protected
+  ScanReport dco_decode_box_autoadd_scan_report(dynamic raw);
 
   @protected
   ScanResult dco_decode_box_autoadd_scan_result(dynamic raw);
@@ -377,6 +389,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WalletSummary dco_decode_box_autoadd_wallet_summary(dynamic raw);
 
   @protected
+  CancelOutcome dco_decode_cancel_outcome(dynamic raw);
+
+  @protected
   CancelledReason dco_decode_cancelled_reason(dynamic raw);
 
   @protected
@@ -387,6 +402,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChainReplaced dco_decode_chain_replaced(dynamic raw);
+
+  @protected
+  ConflictAction dco_decode_conflict_action(dynamic raw);
 
   @protected
   ContactChange dco_decode_contact_change(dynamic raw);
@@ -670,6 +688,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SasEntry> dco_decode_list_sas_entry(dynamic raw);
 
   @protected
+  List<ScanConflict> dco_decode_list_scan_conflict(dynamic raw);
+
+  @protected
   List<SlateMessage> dco_decode_list_slate_message(dynamic raw);
 
   @protected
@@ -727,7 +748,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MailboxView dco_decode_mailbox_view(dynamic raw);
 
   @protected
+  MockPushRefusal dco_decode_mock_push_refusal(dynamic raw);
+
+  @protected
   NetTuning dco_decode_net_tuning(dynamic raw);
+
+  @protected
+  NodePostAnswer dco_decode_node_post_answer(dynamic raw);
 
   @protected
   NodePostOutcome dco_decode_node_post_outcome(dynamic raw);
@@ -752,6 +779,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
+  CancelOutcome? dco_decode_opt_box_autoadd_cancel_outcome(dynamic raw);
 
   @protected
   CancelledReason? dco_decode_opt_box_autoadd_cancelled_reason(dynamic raw);
@@ -810,6 +840,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ListingRef? dco_decode_opt_box_autoadd_listing_ref(dynamic raw);
 
   @protected
+  MockPushRefusal? dco_decode_opt_box_autoadd_mock_push_refusal(dynamic raw);
+
+  @protected
   NodePostView? dco_decode_opt_box_autoadd_node_post_view(dynamic raw);
 
   @protected
@@ -831,6 +864,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ScanFound? dco_decode_opt_box_autoadd_scan_found(dynamic raw);
+
+  @protected
+  ScanKeptReason? dco_decode_opt_box_autoadd_scan_kept_reason(dynamic raw);
+
+  @protected
+  ScanReport? dco_decode_opt_box_autoadd_scan_report(dynamic raw);
 
   @protected
   ScanResult? dco_decode_opt_box_autoadd_scan_result(dynamic raw);
@@ -963,6 +1002,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReceivedSlate dco_decode_received_slate(dynamic raw);
 
   @protected
+  RecoverOutcome dco_decode_recover_outcome(dynamic raw);
+
+  @protected
+  RecoverResult dco_decode_recover_result(dynamic raw);
+
+  @protected
   RecoveryState dco_decode_recovery_state(dynamic raw);
 
   @protected
@@ -981,10 +1026,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SasEntry dco_decode_sas_entry(dynamic raw);
 
   @protected
+  ScanConflict dco_decode_scan_conflict(dynamic raw);
+
+  @protected
   ScanFound dco_decode_scan_found(dynamic raw);
 
   @protected
+  ScanKeptReason dco_decode_scan_kept_reason(dynamic raw);
+
+  @protected
   ScanProgress dco_decode_scan_progress(dynamic raw);
+
+  @protected
+  ScanReport dco_decode_scan_report(dynamic raw);
 
   @protected
   ScanResult dco_decode_scan_result(dynamic raw);
@@ -1310,6 +1364,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
+  CancelOutcome sse_decode_box_autoadd_cancel_outcome(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CancelledReason sse_decode_box_autoadd_cancelled_reason(
     SseDeserializer deserializer,
   );
@@ -1396,6 +1455,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ListingRef sse_decode_box_autoadd_listing_ref(SseDeserializer deserializer);
 
   @protected
+  MockPushRefusal sse_decode_box_autoadd_mock_push_refusal(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   NodePostView sse_decode_box_autoadd_node_post_view(
     SseDeserializer deserializer,
   );
@@ -1431,6 +1495,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ScanFound sse_decode_box_autoadd_scan_found(SseDeserializer deserializer);
+
+  @protected
+  ScanKeptReason sse_decode_box_autoadd_scan_kept_reason(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ScanReport sse_decode_box_autoadd_scan_report(SseDeserializer deserializer);
 
   @protected
   ScanResult sse_decode_box_autoadd_scan_result(SseDeserializer deserializer);
@@ -1507,6 +1579,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CancelOutcome sse_decode_cancel_outcome(SseDeserializer deserializer);
+
+  @protected
   CancelledReason sse_decode_cancelled_reason(SseDeserializer deserializer);
 
   @protected
@@ -1517,6 +1592,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChainReplaced sse_decode_chain_replaced(SseDeserializer deserializer);
+
+  @protected
+  ConflictAction sse_decode_conflict_action(SseDeserializer deserializer);
 
   @protected
   ContactChange sse_decode_contact_change(SseDeserializer deserializer);
@@ -1860,6 +1938,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SasEntry> sse_decode_list_sas_entry(SseDeserializer deserializer);
 
   @protected
+  List<ScanConflict> sse_decode_list_scan_conflict(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<SlateMessage> sse_decode_list_slate_message(
     SseDeserializer deserializer,
   );
@@ -1925,7 +2008,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MailboxView sse_decode_mailbox_view(SseDeserializer deserializer);
 
   @protected
+  MockPushRefusal sse_decode_mock_push_refusal(SseDeserializer deserializer);
+
+  @protected
   NetTuning sse_decode_net_tuning(SseDeserializer deserializer);
+
+  @protected
+  NodePostAnswer sse_decode_node_post_answer(SseDeserializer deserializer);
 
   @protected
   NodePostOutcome sse_decode_node_post_outcome(SseDeserializer deserializer);
@@ -1950,6 +2039,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  CancelOutcome? sse_decode_opt_box_autoadd_cancel_outcome(
+    SseDeserializer deserializer,
+  );
 
   @protected
   CancelledReason? sse_decode_opt_box_autoadd_cancelled_reason(
@@ -2040,6 +2134,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MockPushRefusal? sse_decode_opt_box_autoadd_mock_push_refusal(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   NodePostView? sse_decode_opt_box_autoadd_node_post_view(
     SseDeserializer deserializer,
   );
@@ -2071,6 +2170,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ScanFound? sse_decode_opt_box_autoadd_scan_found(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ScanKeptReason? sse_decode_opt_box_autoadd_scan_kept_reason(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ScanReport? sse_decode_opt_box_autoadd_scan_report(
     SseDeserializer deserializer,
   );
 
@@ -2239,6 +2348,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReceivedSlate sse_decode_received_slate(SseDeserializer deserializer);
 
   @protected
+  RecoverOutcome sse_decode_recover_outcome(SseDeserializer deserializer);
+
+  @protected
+  RecoverResult sse_decode_recover_result(SseDeserializer deserializer);
+
+  @protected
   RecoveryState sse_decode_recovery_state(SseDeserializer deserializer);
 
   @protected
@@ -2261,10 +2376,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SasEntry sse_decode_sas_entry(SseDeserializer deserializer);
 
   @protected
+  ScanConflict sse_decode_scan_conflict(SseDeserializer deserializer);
+
+  @protected
   ScanFound sse_decode_scan_found(SseDeserializer deserializer);
 
   @protected
+  ScanKeptReason sse_decode_scan_kept_reason(SseDeserializer deserializer);
+
+  @protected
   ScanProgress sse_decode_scan_progress(SseDeserializer deserializer);
+
+  @protected
+  ScanReport sse_decode_scan_report(SseDeserializer deserializer);
 
   @protected
   ScanResult sse_decode_scan_result(SseDeserializer deserializer);
@@ -2644,6 +2768,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_cancel_outcome(
+    CancelOutcome self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_cancelled_reason(
     CancelledReason self,
     SseSerializer serializer,
@@ -2764,6 +2894,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_mock_push_refusal(
+    MockPushRefusal self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_node_post_view(
     NodePostView self,
     SseSerializer serializer,
@@ -2814,6 +2950,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_scan_found(
     ScanFound self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_scan_kept_reason(
+    ScanKeptReason self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_scan_report(
+    ScanReport self,
     SseSerializer serializer,
   );
 
@@ -2914,6 +3062,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_cancel_outcome(CancelOutcome self, SseSerializer serializer);
+
+  @protected
   void sse_encode_cancelled_reason(
     CancelledReason self,
     SseSerializer serializer,
@@ -2927,6 +3078,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_chain_replaced(ChainReplaced self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_conflict_action(
+    ConflictAction self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_contact_change(ContactChange self, SseSerializer serializer);
@@ -3346,6 +3503,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_sas_entry(List<SasEntry> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_scan_conflict(
+    List<ScanConflict> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_slate_message(
     List<SlateMessage> self,
     SseSerializer serializer,
@@ -3427,7 +3590,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_mailbox_view(MailboxView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_mock_push_refusal(
+    MockPushRefusal self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_net_tuning(NetTuning self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_node_post_answer(
+    NodePostAnswer self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_node_post_outcome(
@@ -3455,6 +3630,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_cancel_outcome(
+    CancelOutcome? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_cancelled_reason(
@@ -3565,6 +3746,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_mock_push_refusal(
+    MockPushRefusal? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_node_post_view(
     NodePostView? self,
     SseSerializer serializer,
@@ -3603,6 +3790,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_scan_found(
     ScanFound? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_scan_kept_reason(
+    ScanKeptReason? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_scan_report(
+    ScanReport? self,
     SseSerializer serializer,
   );
 
@@ -3808,6 +4007,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_received_slate(ReceivedSlate self, SseSerializer serializer);
 
   @protected
+  void sse_encode_recover_outcome(
+    RecoverOutcome self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_recover_result(RecoverResult self, SseSerializer serializer);
+
+  @protected
   void sse_encode_recovery_state(RecoveryState self, SseSerializer serializer);
 
   @protected
@@ -3835,10 +4043,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_sas_entry(SasEntry self, SseSerializer serializer);
 
   @protected
+  void sse_encode_scan_conflict(ScanConflict self, SseSerializer serializer);
+
+  @protected
   void sse_encode_scan_found(ScanFound self, SseSerializer serializer);
 
   @protected
+  void sse_encode_scan_kept_reason(
+    ScanKeptReason self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_scan_progress(ScanProgress self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_scan_report(ScanReport self, SseSerializer serializer);
 
   @protected
   void sse_encode_scan_result(ScanResult self, SseSerializer serializer);

@@ -184,6 +184,8 @@ const errorCodes = {
   WalletErrorKind.walletTooNew: 113,
   WalletErrorKind.cancelledOnRelay: 115,
   WalletErrorKind.recoveryOpen: 116,
+  WalletErrorKind.needsSpendBack: 127,
+  WalletErrorKind.poolUnread: 128,
   WalletErrorKind.notRecoverable: 117,
   WalletErrorKind.slateTooLarge: 118,
   WalletErrorKind.noSharedMailbox: 119,
@@ -2255,7 +2257,9 @@ void main() {
     expect(unchanged.recovery, isNull);
     expect(chain.pushedCount(), 1);
 
-    final recovered = await alice.recoverTransaction(txId: s1.txId);
+    final result = await alice.recoverTransaction(txId: s1.txId);
+    expect(result.outcome, RecoverOutcome.recovering);
+    final recovered = result.transaction;
     final recovery = recovered.recovery!;
     expect(recovered.status, TxStatus.posted);
     expect(recovered.recoverable, isFalse);

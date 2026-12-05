@@ -13,6 +13,7 @@ import 'runtime.dart';
 import 'types.dart';
 
 // These functions are ignored because they are not marked as `pub`: `unsupported`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `eq`, `fmt`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MockChain>>
 abstract class MockChain implements RustOpaqueInterface {
@@ -32,6 +33,11 @@ abstract class MockChain implements RustOpaqueInterface {
   /// node took the transaction.
   void loseNextPostReply();
 
+  /// Mines `count` blocks above the tip. Each takes what the node's pool holds and the chain
+  /// can spend (see [`MockChain::set_node_pools`]); a transaction in the stempool is fluffed
+  /// first.
+  void mine({required BigInt count});
+
   /// Mines every posted transaction into the tip block.
   void minePushed();
 
@@ -48,6 +54,13 @@ abstract class MockChain implements RustOpaqueInterface {
   /// How many transactions wallets have posted to this chain.
   int pushedCount();
 
+  /// The next transaction a wallet posts gets `refusal` instead of the node's answer.
+  void refuseNextPush({required MockPushRefusal refusal});
+
+  /// Every transaction a wallet posts gets `refusal` instead of the node's answer, after the
+  /// ones [`MockChain::refuse_next_push`] set; `None` ends it.
+  void refusePushes({MockPushRefusal? refusal});
+
   /// A runtime whose wallets all talk to this chain, whatever node they are configured
   /// with, and seal vaults with the cheapest Argon2 setting so tests stay fast.
   LepicRuntime runtime({required LogLevel logLevel});
@@ -61,6 +74,15 @@ abstract class MockChain implements RustOpaqueInterface {
 
   void setHeight({required BigInt height});
 
+  /// Lowers the tip the node answers by `blocks`, as a node that is behind the chain its
+  /// wallets saw. The outputs and kernels above it stay.
+  void setNodeBehind({required BigInt blocks});
+
+  /// While `on`, a transaction the node takes waits in its pool until [`MockChain::mine`],
+  /// and a stem push waits unlisted in its stempool until then, as Epic node 4.1.2 holds it.
+  /// Off, as until this is called, a push changes nothing until it is mined by hand.
+  void setNodePools({required bool on_});
+
   /// What the node answers to `ready_for_txs`; `None` answers as a node before 4.1.0, which
   /// does not know the method, as the chain does until this is called.
   void setNodeReadyForTxs({bool? ready});
@@ -71,6 +93,11 @@ abstract class MockChain implements RustOpaqueInterface {
 
   /// While `unreachable`, every node request fails as if the node refused the connection.
   void setNodeUnreachable({required bool unreachable});
+
+  /// Marks the chain's output with this commitment (66 hex characters, as
+  /// `WalletOutput.commitment` gives it) spent, as another wallet on the same phrase does.
+  /// The node then refuses a transaction that spends it.
+  void spendOutput({required String commitment});
 
   /// Node requests that waited on a stalled node so far.
   BigInt stalledNodeCalls();
@@ -114,4 +141,38 @@ abstract class MockStockPeer implements RustOpaqueInterface {
     required String to,
     required String text,
   });
+}
+
+/// What the node answers a posted transaction in place of taking it, for
+/// [`MockChain::refuse_next_push`].
+enum MockPushRefusal {
+  /// The connection is refused.
+  unreachable,
+
+  /// The node does not answer within the request timeout.
+  timeout,
+
+  /// The node takes the transaction, then the connection drops before its answer.
+  lostReply,
+
+  /// A proxy in front of the node answers 502.
+  badGateway,
+
+  /// The pool refuses inputs the chain does not hold unspent.
+  spentInputs,
+
+  /// The pool is full.
+  overCapacity,
+
+  /// The node cannot read its chain head.
+  chainUnread,
+
+  /// The node's Dandelion relay fails.
+  dandelion,
+
+  /// The pool holds the transaction already.
+  duplicate,
+
+  /// The fee is below the pool's minimum.
+  lowFee,
 }

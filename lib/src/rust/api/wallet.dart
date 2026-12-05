@@ -209,12 +209,17 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// is not affected.
   void cancelScan();
 
-  /// Cancels a transaction that was not posted and unlocks its outputs. Cancelling an
-  /// invoice this wallet issued withdraws it.
+  /// Cancels a transaction that was not posted and unlocks its outputs, and says how it
+  /// ended: cancelled now, cancelled already, or closed as cancelled because another wallet
+  /// on the phrase spent an input of it. Cancelling an invoice this wallet issued withdraws
+  /// it. A `Finalized` transaction stays cancellable; its kernel is still watched.
   ///
   /// Fails with `OnChain` or `InPool` when the node's chain or pool holds the kernel of a
-  /// finalized transaction, and with `NodeUnreachable` when the node cannot be asked.
-  Future<void> cancelTransaction({required int txId});
+  /// finalized transaction, `NeedsSpendBack` for a posted one the pool no longer holds
+  /// (`recover_transaction` spends it back), `PoolUnread` when the node did not answer the
+  /// pool read, and `NodeUnreachable` when the node cannot be asked. Nothing changes on a
+  /// failure.
+  Future<CancelOutcome> cancelTransaction({required int txId});
 
   /// Changes the password of a wallet from [`EpicWallet::create`] or
   /// [`EpicWallet::import_wallet_seed`]: the vault is encrypted anew under `new_password`
@@ -1579,9 +1584,11 @@ abstract class EpicWallet implements RustOpaqueInterface {
 
   /// Recovers send `tx_id` once `TransactionDetails.recoverable` says it can: builds a send
   /// to this wallet that spends the send's own inputs and pushes it, so the send can never be
-  /// mined and its coins come back. Returns the send's details, whose `recovery` the push
-  /// left `Posted`, `Uncertain` (a refresh pushes it again) or `Failed` with its `error`
-  /// when the node refused it. The recovery's two entries are ordinary self-send
+  /// mined and its coins come back. Returns how it ended and the send's details, whose
+  /// `recovery` the push left `Posted`, `Uncertain` (a refresh pushes it again) or `Failed`
+  /// with its `error` when the node refused it. When another wallet on the phrase spent an
+  /// input of the send, nothing is pushed: the outcome is `SpentElsewhere` and the send is
+  /// `Cancelled`. The recovery's two entries are ordinary self-send
   /// transactions. The send is `Cancelled` once the recovery is `Done`; pay again only then.
   ///
   /// The recovery pays the fee of its inputs: 0.004 EPIC for one input, 0.003 for two, 0.002
@@ -1590,12 +1597,14 @@ abstract class EpicWallet implements RustOpaqueInterface {
   ///
   /// Fails, storing nothing, with `InPool` or `OnChain` when the node holds the send's
   /// kernel, `RecoveryOpen` while an earlier recovery of it is open, `NotRecoverable` when it
-  /// is not a recoverable send, `InvalidArgument` for an unknown transaction, and `Offline`
-  /// or `NodeUnreachable` when the node cannot be asked.
-  Future<TransactionDetails> recoverTransaction({required int txId});
+  /// is not a recoverable send, `InvalidArgument` for an unknown transaction, `PoolUnread`
+  /// when the node did not answer the pool read, and `Offline` or `NodeUnreachable` when the
+  /// node cannot be asked.
+  Future<RecoverResult> recoverTransaction({required int txId});
 
   /// `summary(refresh: true)` as a stream: a first event at 0 percent, then one with
-  /// `summary` set at 100. A failure ends the stream with its [`WalletError`] as the stream's
+  /// `summary` set at 100. Its `skipped_payments` above zero says the refresh was partial:
+  /// node lookups for those payments failed, and a later refresh decides them. A failure ends the stream with its [`WalletError`] as the stream's
   /// error, after the first event.
   Stream<RefreshProgress> refresh();
 
@@ -1704,14 +1713,19 @@ abstract class EpicWallet implements RustOpaqueInterface {
   ///
   /// With `delete_unconfirmed` the scan also runs the repair of `epic-wallet scan
   /// --delete_unconfirmed` and always starts from the beginning of the chain, so
-  /// `start_height` must be `None`. Every output locked by a transaction in progress that is
-  /// found unspent on chain is unlocked, and every output not on chain yet is deleted; the
-  /// transactions they belong to are cancelled as `cancel_transaction` cancels them. That
-  /// includes sends waiting for an answer and payments signed but not yet confirmed: a
-  /// payment already on its way may then fail. If one is still mined, its output is not lost,
-  /// but it stays hidden until the next scan finds it. The repair covers only the outputs
-  /// that were locked or unconfirmed when the scan started; sends and receives made while it
-  /// runs are left alone.
+  /// `start_height` must be `None`. The scan first ends what the chain decides, as a refresh
+  /// does. Each payment still open is then cancelled as `cancel_transaction` cancels it: one
+  /// the node's pool holds stays open, and a posted one the pool no longer holds is spent back
+  /// as `recover_transaction` does. That includes sends waiting for an answer and payments
+  /// signed but not yet confirmed: a payment already on its way may then fail. If one is
+  /// still mined, its output is not lost, but it stays hidden until the next scan finds it.
+  /// The repair covers only the payments that were open when the scan started; sends and
+  /// receives made while it runs are left alone.
+  ///
+  /// A scan from the beginning of the chain, with or without `delete_unconfirmed`, puts a
+  /// `ScanReport` in its last event's `result.report`: the value on chain and each payment
+  /// still open, with what the scan did to it. Without `delete_unconfirmed` the payments are
+  /// only listed.
   ///
   /// Every page of outputs is stored as it is scanned, so a cancelled or failed scan leaves
   /// the wallet consistent, with what it found so far stored. The next scan with the same

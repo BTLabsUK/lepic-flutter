@@ -12,7 +12,20 @@ import 'policy.dart';
 import 'tor.dart';
 
 // These functions are ignored because they are not marked as `pub`: `engine`, `network`, `of`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
+
+/// How `EpicWallet::cancel_transaction` ended. Values are only added, at the end.
+enum CancelOutcome {
+  /// Cancelled now: its inputs are spendable again.
+  cancelled,
+
+  /// It was cancelled already; nothing changed.
+  alreadyCancelled,
+
+  /// Another wallet on the recovery phrase spent an input of it, so it can never be mined:
+  /// it was closed as `Cancelled`, and that input stays spent.
+  spentElsewhere,
+}
 
 /// Why the wallet ended a transaction `Cancelled`. Values are only added, at the end.
 enum CancelledReason {
@@ -56,6 +69,26 @@ enum ChainReplaced {
   /// An incoming payment, open while the wallet saw a block replaced within the last 60
   /// blocks: it may take a few blocks more.
   recent,
+}
+
+/// What a scan from the start of the chain did to an open payment. Values are only added, at
+/// the end.
+enum ConflictAction {
+  /// Nothing: the scan ran without `delete_unconfirmed`.
+  listed,
+
+  /// The scan cancelled it; `cancelled` says how.
+  cancelled,
+
+  /// The chain holds its kernel: it is `Confirmed`.
+  confirmed,
+
+  /// It was posted, so the scan pushed its spend back, as `recover_transaction` does;
+  /// `recovery` says where it stands.
+  spendingBack,
+
+  /// It stays open; `kept` says why.
+  kept,
 }
 
 /// What changed, for `ContactUpdated`.
@@ -2465,6 +2498,33 @@ class NetTuning {
           tor == other.tor;
 }
 
+/// What the node's latest answer to a push says, by class. A pool that already held the
+/// transaction counts as `Accepted`. Values are only added, at the end.
+enum NodePostAnswer {
+  /// The node took the transaction, or its pool held it already.
+  accepted,
+
+  /// The node refused it and the transaction is `Confirmed`: the chain holds its kernel.
+  alreadyOnChain,
+
+  /// The node refused it and the transaction is `Cancelled`: inputs of it were spent
+  /// elsewhere.
+  spentInputs,
+
+  /// The pool is full; a refresh pushes the transaction again.
+  overCapacity,
+
+  /// The node could not read its own chain; a refresh pushes the transaction again.
+  chainUnread,
+
+  /// The pool refused the transaction.
+  refused,
+
+  /// No answer from the node itself: a connection, a timeout, a proxy, a Dandelion refusal
+  /// or a text the wallet does not know. A refresh pushes the transaction again.
+  unreachable,
+}
+
 /// What the node did with a push of a transaction.
 enum NodePostOutcome { accepted, refused, unreachable }
 
@@ -2474,6 +2534,9 @@ class NodePostView {
 
   /// What the node did with the latest push.
   final NodePostOutcome lastOutcome;
+
+  /// What the node's latest answer says, by class.
+  final NodePostAnswer answer;
 
   /// The node's text for the latest push, when it refused it or could not be reached.
   final String? lastError;
@@ -2489,6 +2552,7 @@ class NodePostView {
   const NodePostView({
     required this.attempts,
     required this.lastOutcome,
+    required this.answer,
     this.lastError,
     required this.lastAttemptAtMs,
     this.nextAttemptHeight,
@@ -2499,6 +2563,7 @@ class NodePostView {
   int get hashCode =>
       attempts.hashCode ^
       lastOutcome.hashCode ^
+      answer.hashCode ^
       lastError.hashCode ^
       lastAttemptAtMs.hashCode ^
       nextAttemptHeight.hashCode ^
@@ -2511,6 +2576,7 @@ class NodePostView {
           runtimeType == other.runtimeType &&
           attempts == other.attempts &&
           lastOutcome == other.lastOutcome &&
+          answer == other.answer &&
           lastError == other.lastError &&
           lastAttemptAtMs == other.lastAttemptAtMs &&
           nextAttemptHeight == other.nextAttemptHeight &&
@@ -3274,6 +3340,36 @@ class ReceivedSlate {
           format == other.format;
 }
 
+/// How `EpicWallet::recover_transaction` ended. Values are only added, at the end.
+enum RecoverOutcome {
+  /// The recovery was built and pushed; `TransactionDetails.recovery` is as the push left it.
+  recovering,
+
+  /// Another wallet on the recovery phrase spent an input of the send, so it can never be
+  /// mined and nothing is left to recover: it was closed as `Cancelled`.
+  spentElsewhere,
+}
+
+/// The answer of `EpicWallet::recover_transaction`: how it ended, and the send's details after
+/// it.
+class RecoverResult {
+  final RecoverOutcome outcome;
+  final TransactionDetails transaction;
+
+  const RecoverResult({required this.outcome, required this.transaction});
+
+  @override
+  int get hashCode => outcome.hashCode ^ transaction.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecoverResult &&
+          runtimeType == other.runtimeType &&
+          outcome == other.outcome &&
+          transaction == other.transaction;
+}
+
 /// Where a recovery stands. Values are only added, at the end.
 enum RecoveryState {
   /// Stored, and no push has reached the node yet. A refresh pushes it again.
@@ -3368,6 +3464,66 @@ class SasEntry {
           name == other.name;
 }
 
+/// A payment a scan from the start of the chain found open, and what the scan did to it.
+class ScanConflict {
+  final int txId;
+
+  /// Its status after the chain's decision, before any cancel.
+  final TxStatus status;
+
+  /// The value of its unconfirmed outputs the balance counts.
+  final BigInt change;
+
+  /// The value of the inputs it locks.
+  final BigInt locked;
+  final ConflictAction action;
+
+  /// How the cancel ended, when `action` is `Cancelled`.
+  final CancelOutcome? cancelled;
+
+  /// Where its spend back stands, when `action` is `SpendingBack`: `Posted` or `Uncertain`.
+  final RecoveryState? recovery;
+
+  /// Why it stays open, when `action` is `Kept`.
+  final ScanKeptReason? kept;
+
+  const ScanConflict({
+    required this.txId,
+    required this.status,
+    required this.change,
+    required this.locked,
+    required this.action,
+    this.cancelled,
+    this.recovery,
+    this.kept,
+  });
+
+  @override
+  int get hashCode =>
+      txId.hashCode ^
+      status.hashCode ^
+      change.hashCode ^
+      locked.hashCode ^
+      action.hashCode ^
+      cancelled.hashCode ^
+      recovery.hashCode ^
+      kept.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ScanConflict &&
+          runtimeType == other.runtimeType &&
+          txId == other.txId &&
+          status == other.status &&
+          change == other.change &&
+          locked == other.locked &&
+          action == other.action &&
+          cancelled == other.cancelled &&
+          recovery == other.recovery &&
+          kept == other.kept;
+}
+
 class ScanFound {
   final FoundDuring during;
 
@@ -3387,6 +3543,33 @@ class ScanFound {
           runtimeType == other.runtimeType &&
           during == other.during &&
           datedByBlock == other.datedByBlock;
+}
+
+/// Why a scan with `delete_unconfirmed` left a payment open. Values are only added, at the end.
+enum ScanKeptReason {
+  /// The node's pool holds its kernel: a block may still mine it.
+  inPool,
+
+  /// The node did not answer the pool read: a pooled payment is never cancelled on a guess.
+  poolUnread,
+
+  /// The node could not be asked about it, or gave an implausible answer.
+  nodeUnread,
+
+  /// A spend back of it, or of the payment it spends back, is open.
+  recoveryOpen,
+
+  /// The other entry of a send to the wallet itself is posted.
+  partnerPosted,
+
+  /// The node refused its spend back; the error is on the recovery.
+  spendBackRefused,
+
+  /// Its spend back could not be built.
+  spendBackFailed,
+
+  /// Another operation moved it on during the cancel.
+  changed,
 }
 
 /// Progress of `EpicWallet::scan`.
@@ -3438,6 +3621,41 @@ class ScanProgress {
           result == other.result;
 }
 
+/// What a scan from the start of the chain found: after it ended what the chain decides, as
+/// a refresh does, the outputs on chain and the payments still open.
+class ScanReport {
+  /// The refresh the scan ran read every payment. False when the node was behind or a
+  /// payment's lookup failed: `conflicts` may then hold payments a later refresh confirms or
+  /// closes.
+  final bool decided;
+
+  /// The value of the default account's unspent and locked outputs: what a fresh restore of
+  /// the phrase would find, without the change of open payments.
+  final BigInt onChain;
+
+  /// The payments still open after the chain's decision, in id order, and what the scan did
+  /// to each.
+  final List<ScanConflict> conflicts;
+
+  const ScanReport({
+    required this.decided,
+    required this.onChain,
+    required this.conflicts,
+  });
+
+  @override
+  int get hashCode => decided.hashCode ^ onChain.hashCode ^ conflicts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ScanReport &&
+          runtimeType == other.runtimeType &&
+          decided == other.decided &&
+          onChain == other.onChain &&
+          conflicts == other.conflicts;
+}
+
 /// What a completed `EpicWallet::scan` did. Counts are outputs of this wallet. A
 /// `start_height` above `end_height` means the start was above the chain tip and nothing was
 /// scanned.
@@ -3455,16 +3673,21 @@ class ScanResult {
   /// Found on chain but not stored, now stored with a received transaction each.
   final BigInt restored;
 
-  /// Stored as spent but found unspent; their transactions were cancelled.
+  /// Stored as spent but found unspent. Those still locked by an open payment stay locked;
+  /// `report` lists the payment.
   final BigInt revived;
 
   /// Locked outputs made spendable again: found on chain by a scan with
-  /// `delete_unconfirmed`, or inputs of a transaction the scan cancelled.
+  /// `delete_unconfirmed`, or inputs of a payment the scan cancelled.
   final BigInt unlocked;
 
   /// Outputs not on chain that were deleted: not found by a scan with
-  /// `delete_unconfirmed`, or the change of a transaction the scan cancelled.
+  /// `delete_unconfirmed`, or the change of a payment the scan cancelled.
   final BigInt deleted;
+
+  /// What a scan from the start of the chain decided about the payments still open; `None`
+  /// for a scan from any other height.
+  final ScanReport? report;
 
   const ScanResult({
     required this.startHeight,
@@ -3475,6 +3698,7 @@ class ScanResult {
     required this.revived,
     required this.unlocked,
     required this.deleted,
+    this.report,
   });
 
   @override
@@ -3486,7 +3710,8 @@ class ScanResult {
       restored.hashCode ^
       revived.hashCode ^
       unlocked.hashCode ^
-      deleted.hashCode;
+      deleted.hashCode ^
+      report.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3500,7 +3725,8 @@ class ScanResult {
           restored == other.restored &&
           revived == other.revived &&
           unlocked == other.unlocked &&
-          deleted == other.deleted;
+          deleted == other.deleted &&
+          report == other.report;
 }
 
 /// Whether sends to a contact are sealed.
@@ -5112,6 +5338,11 @@ class WalletSummary {
   /// False when the numbers come from an earlier refresh instead of one that just ended.
   final bool validatedWithNode;
 
+  /// Payments the refresh that just ended left as they were, because a node lookup for them
+  /// failed or gave an implausible answer; a later refresh decides them. Above zero, the
+  /// refresh was partial. Zero when the numbers do not come from a refresh that just ended.
+  final BigInt skippedPayments;
+
   const WalletSummary({
     required this.lastConfirmedHeight,
     required this.minimumConfirmations,
@@ -5122,6 +5353,7 @@ class WalletSummary {
     required this.immature,
     required this.locked,
     required this.validatedWithNode,
+    required this.skippedPayments,
   });
 
   @override
@@ -5134,7 +5366,8 @@ class WalletSummary {
       awaitingFinalization.hashCode ^
       immature.hashCode ^
       locked.hashCode ^
-      validatedWithNode.hashCode;
+      validatedWithNode.hashCode ^
+      skippedPayments.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -5149,5 +5382,6 @@ class WalletSummary {
           awaitingFinalization == other.awaitingFinalization &&
           immature == other.immature &&
           locked == other.locked &&
-          validatedWithNode == other.validatedWithNode;
+          validatedWithNode == other.validatedWithNode &&
+          skippedPayments == other.skippedPayments;
 }

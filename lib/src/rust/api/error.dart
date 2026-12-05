@@ -474,7 +474,16 @@ enum WalletErrorKind {
   /// stored, and stays open with its coins held; a refresh posts it again once they are
   /// mined again. Nothing was spent elsewhere. `repost_transaction` tries now, and a cancel
   /// gives up.
-  inputsReorged;
+  inputsReorged,
+
+  /// The transaction was posted and the node's pool no longer holds it, so the chain may
+  /// still mine it: a cancel cannot end it. `recover_transaction` spends its inputs back to
+  /// this wallet; the send ends once that is mined.
+  needsSpendBack,
+
+  /// The node did not answer the read of its transaction pool, so a transaction it may hold
+  /// is not cancelled. Nothing changed; try again once the node answers.
+  poolUnread;
 
   /// The stable number of this kind.
   Future<int> code() =>
