@@ -5,7 +5,7 @@
 **The Flutter binding of LEPIC, the Epic Cash wallet core in Rust.**
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Flutter 3.47.5](https://img.shields.io/badge/flutter-3.47.5-02569B.svg)](pubspec.yaml)
+[![Flutter 3.50.1](https://img.shields.io/badge/flutter-3.50.1-02569B.svg)](pubspec.yaml)
 
 [Quick start](#quick-start) · [Usage guide](doc/guide.md) ·
 [LEPIC](https://github.com/BTLabsUK/lepic) · [Security](SECURITY.md)
@@ -29,7 +29,7 @@ The package is at version 0.1.0 and is not published on pub.dev.
 
 To use the package in an app:
 
-- Flutter 3.47.5. `pubspec.yaml` asks for Dart `^3.13.0` and Flutter `>=3.47.0`.
+- Flutter 3.50.1. `pubspec.yaml` asks for Dart `^3.13.0` and Flutter `>=3.50.0`.
 - A native library for each target, built with `tool/lepic.sh build` (below).
 
 To build the native library or regenerate the bindings:

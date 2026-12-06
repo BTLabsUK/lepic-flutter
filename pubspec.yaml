@@ -7,7 +7,7 @@ homepage: https://docs.btlabs.uk/developers/lepic-flutter/
 
 environment:
   sdk: ^3.13.0
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
@@ -15,8 +15,8 @@ dependencies:
   flutter_rust_bridge: 2.13.0
   # hook/build.dart. The versions the Flutter SDK's own build runner uses, so app and SDK agree on
   # the hook protocol.
-  code_assets: 1.2.1
-  hooks: 2.0.2
+  code_assets: 2.1.0
+  hooks: 2.2.0
   # hook/build.dart checks the bundled library's SHA-256. The version `hooks` already brings in.
   crypto: 3.0.7
 
