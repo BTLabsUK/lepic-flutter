@@ -32,6 +32,7 @@ every call.
 - [Delivery](#delivery)
 - [QR codes and in-person transfers](#qr-codes-and-in-person-transfers)
 - [epic1 links](#epic1-links)
+- [Sign in with Epic Cash](#sign-in-with-epic-cash)
 - [Offline sessions](#offline-sessions)
 - [Secrets that cross the boundary](#secrets-that-cross-the-boundary)
 - [Errors](#errors)
@@ -1497,6 +1498,35 @@ them as quoted text and do not use a reference to credit a payment. `sealedOpen`
 `epictx` for `BEGINEPICTX.` text and `epicsealed` for any other. It is a top-level function in
 `lib/src/rust/api/contact.dart`, which `package:lepic/lepic.dart` does not export.
 
+## Sign in with Epic Cash
+
+A website signs a user in by showing an `epic-signin:` link, as a link on the same device or as a
+QR code. The wallet signs a short message with a key it derives for that site, and the site
+checks the signature: the public key is the user's account id at the site. Each site gets its own
+key, so sites cannot link a wallet's accounts. Sign-ins use the default account. ADR 0074 in
+LEPIC has the format.
+
+| Call | Returns |
+|---|---|
+| `signInCheck(link:)` | a `SignInRequest`; signs nothing |
+| `signInApprove(link:)` | a `SignInDone` |
+
+`SignInRequest` carries `origin` (such as `https://example.com`), `host` (the origin without its
+scheme, the name to show), `keyOrigin`, `related`, `accountId` (66 hex characters),
+`expiresAtMs`, `returnMode` and `localDev`. Show `host` and ask the user to check it, since a QR
+code can come from any page. When `related` is true, the site names a primary origin whose site
+list, `https://<primary>/.well-known/epic-signin`, lists it, and the key is the primary's: show
+both names. `localDev` marks an `http://localhost` or `http://127.0.0.1` test site, accepted on
+the test network only.
+
+`signInApprove` checks the link again, signs and sends the answer. With `returnMode` `post` it
+posts the answer to the site and `SignInDone.redirectUrl` is null; with `redirect` it returns
+the URL to open in the browser, which carries the answer. No PIN is asked: a sign-in moves no
+funds. The wallet keeps no record of sign-ins; the app keeps its own list of sites.
+
+Requests to sites go the way sends to other wallets go: through the wallet's Tor while it runs,
+and refused with `offline` when the wallet is offline.
+
 ## Offline sessions
 
 `WalletConfig.offline` opens a wallet for a cold device that never reaches a node or a relay. The
@@ -1742,6 +1772,18 @@ locked, and `txId` is set.
 | 123 | `lastMailbox` | the last mailbox of the list cannot be removed |
 | 125 | `earlierEpic1Address` | the text is an epic1 address or link of LEPIC 0.5 or earlier, which this version cannot read; nothing was stored. `mailbox` names the link's mailbox when it has one. Ask for the payee's Epicbox address or an epic1 address or link from an updated wallet |
 | 126 | `inputsReorged` | a reorganisation took inputs of the send; it stays open and the wallet posts it again once they are back on chain. Not another wallet's spend |
+
+### Sign-in errors
+
+| Code | Kind | Meaning |
+|---|---|---|
+| 129 | `signInBadLink` | the text is not a valid `epic-signin:` link: a missing or repeated field, an origin that is not `https`, a callback on another origin, a bad nonce or expiry |
+| 130 | `signInWrongNetwork` | the link is for another network |
+| 131 | `signInExpired` | the link expired, or its expiry is more than ten minutes ahead |
+| 132 | `signInNotRelated` | the primary origin's site list does not name the origin that asks |
+| 133 | `signInRelatedUnavailable` | the primary origin's site list could not be fetched or read |
+| 134 | `signInSiteRefused` | the site answered the signed answer with an error status |
+| 135 | `signInSiteUnreachable` | the site could not be reached to deliver the answer |
 
 ## Testing
 

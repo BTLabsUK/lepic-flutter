@@ -14,6 +14,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'policy.dart';
 import 'runtime.dart';
 import 'secret_store.dart';
+import 'sign_in.dart';
 import 'tor.dart';
 import 'types.dart';
 
@@ -2011,6 +2012,23 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// a node URL or relay that is not one, for another directory or chain, and when
   /// `config` turns Epicbox on or off; with `Locked` on a locked wallet.
   Future<void> setServers({required WalletConfig config});
+
+  /// Signs in to the site of `link` with the default account: checks the link again as
+  /// [`EpicWallet::sign_in_check`] does, signs, and posts the answer to the site or returns
+  /// the URL that carries it.
+  ///
+  /// Fails as [`EpicWallet::sign_in_check`] does, and with `SignInSiteRefused` when the site
+  /// answers the post with an error status and `SignInSiteUnreachable` when it cannot be
+  /// reached; `Offline` for a post from an offline wallet.
+  Future<SignInDone> signInApprove({required String link});
+
+  /// Reads and checks a sign-in link: its format, the wallet's network and the time, and, when
+  /// it names a primary origin, the primary's site list (one HTTPS request). Signs nothing.
+  ///
+  /// Fails with `SignInBadLink`, `SignInWrongNetwork`, `SignInExpired`, `SignInNotRelated`,
+  /// `SignInRelatedUnavailable`, `Offline` when the link names a primary and the wallet is
+  /// offline, and `Locked`.
+  Future<SignInRequest> signInCheck({required String link});
 
   /// Signs `message` for the app's `domain` with the key of the listing address of
   /// [`EpicWallet::epicbox_address_at`], and returns the DER signature in hex, which

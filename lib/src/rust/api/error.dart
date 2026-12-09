@@ -8,7 +8,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `app_data_kind`, `chained`, `contact_encode_kind`, `engine_kind`, `epic1_kind`, `from_inner`, `from_send`, `in_person_kind`, `mailbox_kind`, `new`, `refused_offline`, `schema_too_new`, `with_tx`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// The error of every fallible call. `message` is English for logs and bug reports; it never
 /// holds a secret.
@@ -483,7 +483,31 @@ enum WalletErrorKind {
 
   /// The node did not answer the read of its transaction pool, so a transaction it may hold
   /// is not cancelled. Nothing changed; try again once the node answers.
-  poolUnread;
+  poolUnread,
+
+  /// The text is not a sign-in request this wallet accepts: not an `epic-signin:` link, a
+  /// parameter missing, repeated, unknown or malformed, a callback on another origin, or a
+  /// local test origin outside the test network. Nothing was signed.
+  signInBadLink,
+
+  /// The sign-in request expired, or expires more than 10 minutes from now (check the
+  /// device's clock). Nothing was signed; ask the site for a new one.
+  signInExpired,
+
+  /// The sign-in request is for the other network. Nothing was signed.
+  signInWrongNetwork,
+
+  /// The primary site's list does not name the site that asks. Nothing was signed.
+  signInNotRelated,
+
+  /// The primary site's list could not be read or is malformed. Nothing was signed.
+  signInRelatedUnavailable,
+
+  /// The site answered the signed answer with an error status. The site did not accept it.
+  signInSiteRefused,
+
+  /// The site could not be reached with the signed answer.
+  signInSiteUnreachable;
 
   /// The stable number of this kind.
   Future<int> code() =>

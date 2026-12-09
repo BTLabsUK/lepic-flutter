@@ -13,6 +13,7 @@ import 'api/in_person.dart';
 import 'api/policy.dart';
 import 'api/runtime.dart';
 import 'api/secret_store.dart';
+import 'api/sign_in.dart';
 import 'api/testing.dart';
 import 'api/tor.dart';
 import 'api/types.dart';
@@ -1081,6 +1082,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SessionState dco_decode_session_state(dynamic raw);
+
+  @protected
+  SignInDone dco_decode_sign_in_done(dynamic raw);
+
+  @protected
+  SignInRequest dco_decode_sign_in_request(dynamic raw);
+
+  @protected
+  SignInReturn dco_decode_sign_in_return(dynamic raw);
 
   @protected
   Slate dco_decode_slate(dynamic raw);
@@ -2434,6 +2444,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SessionState sse_decode_session_state(SseDeserializer deserializer);
+
+  @protected
+  SignInDone sse_decode_sign_in_done(SseDeserializer deserializer);
+
+  @protected
+  SignInRequest sse_decode_sign_in_request(SseDeserializer deserializer);
+
+  @protected
+  SignInReturn sse_decode_sign_in_return(SseDeserializer deserializer);
 
   @protected
   Slate sse_decode_slate(SseDeserializer deserializer);
@@ -4116,6 +4135,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_session_state(SessionState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sign_in_done(SignInDone self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sign_in_request(SignInRequest self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sign_in_return(SignInReturn self, SseSerializer serializer);
 
   @protected
   void sse_encode_slate(Slate self, SseSerializer serializer);
