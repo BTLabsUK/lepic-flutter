@@ -196,6 +196,13 @@ const errorCodes = {
   WalletErrorKind.damagedKept: 124,
   WalletErrorKind.earlierEpic1Address: 125,
   WalletErrorKind.inputsReorged: 126,
+  WalletErrorKind.signInBadLink: 129,
+  WalletErrorKind.signInExpired: 130,
+  WalletErrorKind.signInWrongNetwork: 131,
+  WalletErrorKind.signInNotRelated: 132,
+  WalletErrorKind.signInRelatedUnavailable: 133,
+  WalletErrorKind.signInSiteRefused: 134,
+  WalletErrorKind.signInSiteUnreachable: 135,
 };
 
 Matcher throwsWalletError(WalletErrorKind kind) => throwsA(
