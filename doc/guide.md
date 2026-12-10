@@ -1778,8 +1778,8 @@ locked, and `txId` is set.
 | Code | Kind | Meaning |
 |---|---|---|
 | 129 | `signInBadLink` | the text is not a valid `epic-signin:` link: a missing or repeated field, an origin that is not `https`, a callback on another origin, a bad nonce or expiry |
-| 130 | `signInWrongNetwork` | the link is for another network |
-| 131 | `signInExpired` | the link expired, or its expiry is more than ten minutes ahead |
+| 130 | `signInExpired` | the link expired, or its expiry is more than ten minutes ahead |
+| 131 | `signInWrongNetwork` | the link is for another network |
 | 132 | `signInNotRelated` | the primary origin's site list does not name the origin that asks |
 | 133 | `signInRelatedUnavailable` | the primary origin's site list could not be fetched or read |
 | 134 | `signInSiteRefused` | the site answered the signed answer with an error status |
