@@ -728,9 +728,9 @@ For an `Expired` transaction, `expiredReason` says why the wallet ended it:
 
 | `ExpiredReason` | Meaning |
 |---|---|
-| `rejectedByNode` | the node's pool refused every push of a send until its cutoff; its inputs are spendable again, and it becomes `Confirmed` if another node mines it |
+| `rejectedByNode` | set by an earlier version, for a send the node's pool refused every push of until its cutoff; its inputs are spendable again, and it becomes `Confirmed` if another node mines it. A send that is signed no longer ends at its cutoff: it keeps its inputs until it is mined or recovered |
 | `noAnswer` | the answer to a payment or invoice this wallet started never came before its cutoff; no kernel of it can be mined |
-| `notMined` | the transaction was answered but not mined before its cutoff; its kernel may still be mined |
+| `notMined` | a payment received or an invoice this wallet issued was answered but not mined before its cutoff, or an earlier version ended a payment there; its kernel may still be mined |
 | `orphaned` | a block reward whose block a reorganisation replaced after it was confirmed; its output counts in no balance, and it becomes `Confirmed` again if the chain returns to that block |
 | `inputsReorged` | a send whose inputs a reorganisation took, still gone 60 blocks after the wallet first saw them gone; its coins went back to the transactions that made them and count as unconfirmed until those are mined again |
 
@@ -1012,20 +1012,23 @@ payer's answer) and I3 (the finalized transaction).
 | To a contact | `contactIssueInvoice` | `contactPayInvoice`, `contactDeclineInvoice` |
 
 The payer calls `payInvoiceSlate` only after the user approved the amount, which must equal the
-invoiced amount; the fee comes on top. The inputs stay locked until the issuer posts the
-transaction or the payer cancels with `cancelTransaction`. The call fails with `InvalidSlate`,
+invoiced amount; the fee comes on top. The inputs stay locked until the transaction is mined or
+the payer takes them back with `recoverTransaction`, which costs a fee. The call fails with `InvalidSlate`,
 `AmountMismatch`, `InvoiceAlreadyPaid`, `PaymentExpired`, `InvoiceNotForThisChain`,
 `InvoiceLockedAboveTip`, `NotEnoughFunds` or `NodeUnreachable`, and stores nothing then.
 
 An invoice has a time to live of 1,440 blocks from the node's tip. A LEPIC payer refuses it, and
 the issuer refuses to finalize a payment of it, from 10 blocks before that. `cancelTransaction` on
-an invoice the wallet issued withdraws it.
+an invoice the wallet issued withdraws it. A payment of an invoice this wallet signed does not
+expire at that time: the issuer can still post it, so its inputs stay locked until it is mined or
+recovered. The signed answer is not delivered once the wallet's confirmed tip reaches that height.
 
 `sweepInvoices(expirySecs:)` expires what invoices left unpaid and returns an `InvoiceSweep`. Run
 it from time to time. Received invoices waiting longer than `expirySecs` are deleted and issued
 ones are cancelled, each with an `invoiceExpired` event. `expirySecs` defaults to a day and is at
-most two days. `InvoiceSweep.cancellable` lists payments whose time to live passed with the
-transaction neither on chain nor in the pool; the app offers the user `cancelTransaction` for them.
+most two days. `InvoiceSweep.cancellable` lists payments whose time to live passed, from 10 blocks
+after it, with the transaction neither on chain nor in the pool. Nothing was changed and their
+inputs stay locked; the app offers the user `recoverTransaction` for them, and says it costs a fee.
 
 ## Contacts and pairing
 
@@ -1269,7 +1272,8 @@ describes the format.
 is good, in blocks past the chain tip. It defaults to 30, and a value of 10 or less fails with
 `InvalidArgument`, because the payer stops paying 10 blocks before the cutoff. The cutoff is
 `InPersonCode.ttlCutoff`. A send keeps its inputs locked until an answer is finalized, the code
-expires or the send is cancelled. With `online`, the code names a reply mailbox on the wallet's
+expires or the send is cancelled. A payment of an in-person invoice keeps its inputs locked until
+it is mined or `recoverTransaction` takes them back, also past the code's expiry. With `online`, the code names a reply mailbox on the wallet's
 relay, which the delivery loop watches until the code expires.
 
 `inPersonRead` returns an `InPersonRead` with the `stage` (`S1` for a send to receive, `I1` for an
@@ -1634,7 +1638,9 @@ try {
 ```
 
 When `txId` is set, the call stored a transaction and a later step failed. Cancel it with
-`cancelTransaction(txId:)` or run the step again; until then its inputs stay locked. `SlateIdTaken`
+`cancelTransaction(txId:)` or run the step again; until then its inputs stay locked. Read its state
+first: after `InputsSpentElsewhere`, `InputsSpentByOwnTransaction` and `PeerInputsSpent` it has
+normally already ended. `SlateIdTaken`
 is the exception: `txId` is the payment made before. Read its state and show that payment, and do not
 cancel it or pay again under this id. When it was cancelled, a new approval needs a new `slateId`.
 
@@ -1721,7 +1727,7 @@ locked, and `txId` is set.
 | 80 | `peerInputsSpent` | the other party spent the inputs it added; the transaction can never be mined |
 | 89 | `foreignProofAddress` | a payment proof was asked for a key this wallet does not sign, or for a listing address |
 | 102 | `savedTransaction` | the text is a record another Epic wallet keeps in its `saved_txs` directory |
-| 115 | `cancelledOnRelay` | the relay refused a send or an answer because the other party cancelled the transaction there; it is cancelled in this wallet as well, nothing is left to do with it |
+| 115 | `cancelledOnRelay` | the relay refused a send or an answer because the other party cancelled the transaction there; nothing changes in this wallet: the transaction keeps its inputs locked until it is cancelled here, or expires if it is not signed |
 
 ### Invoice errors
 

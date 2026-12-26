@@ -22,9 +22,11 @@ class WalletError implements FrbException {
   final int code;
   final String message;
 
-  /// The transaction a failed call stored and left behind with its inputs locked, when a
-  /// later step failed or the call's own clean-up cancel failed: cancel it with
-  /// `cancel_transaction`, or try its step again. `None` when nothing was left behind.
+  /// The transaction a failed call stored, when a later step failed or the call's own
+  /// clean-up cancel failed. Read its state first: after `InputsSpentElsewhere`,
+  /// `InputsSpentByOwnTransaction` and `PeerInputsSpent` it has normally already ended. One
+  /// still open keeps its inputs locked: cancel it with `cancel_transaction`, or try its step
+  /// again. `None` when nothing was left behind.
   ///
   /// For `SlateIdTaken` it is the payment an earlier call made under the same id, which may
   /// have been delivered: show it, and do not cancel it because of this error.
@@ -431,7 +433,7 @@ enum WalletErrorKind {
 
   /// The mailbox refused the slate because the other party cancelled the transaction there.
   /// Nothing changes in this wallet: the transaction (`tx_id`) keeps its inputs locked until
-  /// it is cancelled here or expires.
+  /// it is cancelled here, or expires if it is not signed.
   cancelledOnRelay,
 
   /// The transaction has a recovery that may still be mined or has not reached its

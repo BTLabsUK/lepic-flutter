@@ -1028,15 +1028,18 @@ class EpictxView {
 
 /// Why the wallet ended a transaction `Expired`. Values are only added, at the end.
 enum ExpiredReason {
-  /// A send whose every push the node's pool refused until its cutoff passed. Its inputs are
-  /// spendable again. If another node mines it after all, it becomes `Confirmed`.
+  /// A send an earlier version ended at its cutoff after the node's pool refused its every
+  /// push. Its inputs are spendable again. If another node mines it after all, it becomes
+  /// `Confirmed`. A send that is signed no longer ends at its cutoff: it keeps its state and
+  /// its inputs until it is mined or `EpicWallet::recover_transaction` takes them back.
   rejectedByNode,
 
   /// A payment or invoice this wallet started whose answer never reached it before its
   /// cutoff. No kernel of it can be mined.
   noAnswer,
 
-  /// A transaction that was answered but not mined before its cutoff. Its kernel may still be
+  /// A payment received or an invoice this wallet issued that was answered but not mined
+  /// before its cutoff, or a payment an earlier version ended there. Its kernel may still be
   /// mined.
   notMined,
 
@@ -1990,7 +1993,8 @@ class InvoiceSweep {
   final Uint32List cancelled;
 
   /// Payments of invoices whose time to live passed with the transaction neither on chain
-  /// nor in the node's pool. Nothing was changed: offer the user `cancel_transaction`.
+  /// nor in the node's pool. Nothing was changed and their inputs stay locked, since the
+  /// issuer can still post them: offer the user `recover_transaction`.
   final Uint32List cancellable;
 
   const InvoiceSweep({
@@ -5300,9 +5304,9 @@ enum WalletEventKind {
   /// The node did not take a finalized transaction: `tx_id`, `slate_id` and `message` (why)
   /// are set. The transaction stays finalized, its inputs locked. While the session is
   /// online, the wallet's refresh pushes it again until it is mined or its cutoff passes;
-  /// `EpicWallet::repost_transaction` pushes it at once, and cancelling it gives it up. The
-  /// event comes once per distinct failure: again only when the kind of failure or the node's
-  /// text changes.
+  /// `EpicWallet::repost_transaction` pushes it at once. Past its cutoff a payment stays
+  /// locked until it is mined, cancelled or recovered. The event comes once per
+  /// distinct failure: again only when the kind of failure or the node's text changes.
   notPosted,
 
   /// The contact `contact_id` sent newer details that name its mailbox on another relay,

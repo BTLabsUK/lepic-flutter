@@ -1112,9 +1112,10 @@ abstract class EpicWallet implements RustOpaqueInterface {
 
   /// Pays a scanned in-person invoice of `amount`, the amount [`EpicWallet::in_person_read`]
   /// showed, as `pay_invoice` pays one, and seals the answer to the code. The payment and
-  /// the answer are stored; the inputs stay locked until the code expires or the payment is
-  /// cancelled. Post the answer with [`EpicWallet::in_person_post`], which returns the check
-  /// code to show, or show the answer back.
+  /// the answer are stored; the inputs stay locked until the payment is mined or
+  /// `recover_transaction` takes them back, also past the code's expiry. Post the
+  /// answer with [`EpicWallet::in_person_post`], which returns the check code to show, or show
+  /// the answer back.
   ///
   /// Fails as [`EpicWallet::in_person_read`] does, with `InvalidArgument` for a zero amount,
   /// and as `pay_invoice` fails.
@@ -1220,8 +1221,7 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// The I1 carries a time to live of 1,440 blocks, a day, from the node's tip, and a refresh
   /// here expires it unpaid from then on. A LEPIC payer refuses the invoice, and this wallet
   /// refuses to finalize a payment of it, from 10 blocks before then; this wallet refuses to
-  /// retry a failed post of one from then on, so a payer whose node runs ahead never releases
-  /// a payment this wallet posted.
+  /// retry a failed post of one from then on.
   ///
   /// Fails with `InvalidArgument` for an amount of 0 and `NodeUnreachable` when the node's
   /// tip cannot be read; nothing is stored then.
@@ -1540,8 +1540,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// Payer side: pays the invoice in the I1 text `slate_json` and returns the I2 for the
   /// issuer. Call it only after the user approved `amount`, which must be the invoiced amount;
   /// the fee comes on top. `minimum_confirmations`, `message` and `options` are as in
-  /// `create_send_slate`. The inputs stay locked until the issuer posts the transaction or
-  /// the payment is cancelled with `cancel_transaction`.
+  /// `create_send_slate`. The inputs stay locked until the transaction is mined or
+  /// `recover_transaction` takes them back.
   ///
   /// Fails with `InvalidSlate` for text that is not an I1 or whose message signature does not
   /// verify, `AmountMismatch`, `InvoiceAlreadyPaid` for an invoice this wallet paid before,
@@ -1549,8 +1549,9 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// `InvoiceNotForThisChain` when the invoice was made for another network or at a wrong
   /// height, `InvoiceLockedAboveTip`, `NotEnoughFunds` and `NodeUnreachable`. Nothing is
   /// stored then. A payment the issuer never finalizes, for example the second payment of one
-  /// request, expires 10 blocks after the chain reaches the invoice's time to live, and a
-  /// refresh then releases its inputs unless the node holds the transaction.
+  /// request, does not end by itself, since the issuer can still post it:
+  /// [`EpicWallet::sweep_invoices`] lists it from 10 blocks after the chain reaches the
+  /// invoice's time to live.
   Future<PaidInvoiceSlate> payInvoiceSlate({
     required String slateJson,
     required BigInt amount,
