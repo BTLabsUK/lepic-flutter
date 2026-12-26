@@ -226,7 +226,7 @@ HostPolicy()` leaves all of them to LEPIC, which applies the defaults below.
 | Field | Default | Range |
 |---|---|---|
 | `defaultStrategy` | `SelectionStrategy.smallest` | |
-| `sendTtlBlocks` | 1,440 | |
+| `sendTtlBlocks` | 10,080 | |
 | `invoiceTtlBlocks` | 1,440 | |
 | `maxChangeOutputs` | 10 | |
 | `maxExcludedOutputs` | 500 | |
@@ -735,7 +735,7 @@ For an `Expired` transaction, `expiredReason` says why the wallet ended it:
 
 | `ExpiredReason` | Meaning |
 |---|---|
-| `rejectedByNode` | a send ended at its cutoff after the node's pool refused its every push; its inputs are spendable again, and it becomes `Confirmed` if another node mines it. A send that is signed does not end at its cutoff: it keeps its inputs until it is mined or recovered |
+| `rejectedByNode` | only on a record already stored as expired: a send that ended after the node's pool refused its every push; its inputs are spendable again, and it becomes `Confirmed` if another node mines it. A signed send does not end at its cutoff: it keeps its inputs until it is mined, recovered, or cancelled where the wallet allows it |
 | `noAnswer` | the answer to a payment or invoice this wallet started never came before its cutoff; no kernel of it can be mined |
 | `notMined` | a payment received or an invoice this wallet issued was answered but not mined before its cutoff; its kernel may still be mined |
 | `orphaned` | a block reward whose block a reorganisation replaced after it was confirmed; its output counts in no balance, and it becomes `Confirmed` again if the chain returns to that block |
