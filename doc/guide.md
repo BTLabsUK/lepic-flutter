@@ -363,7 +363,9 @@ leaves the restore pending.
 `deleteUnconfirmed: true` also runs the repair of `epic-wallet scan --delete_unconfirmed`. It needs
 `startHeight: null`, starts at the beginning of the chain, unlocks outputs locked by transactions
 in progress that are unspent on chain, deletes outputs that are not on chain yet and cancels their
-transactions, including sends waiting for an answer.
+transactions, including sends waiting for an answer. A posted send the pool no longer holds is
+spent back (`spendingBack`) as `recoverTransaction` does, which costs a fee. A payment already
+signed and on its way may then fail.
 
 A scan from the beginning of the chain, with or without `deleteUnconfirmed`, puts a `ScanReport`
 in `result.report` of its last event. `onChain` is the value of the default account's unspent and
@@ -385,7 +387,8 @@ later call on the handle fails with `Locked`. To unlock, open the wallet again o
 call `setDelivery` on it. A call that failed with `Cancelled` at a lock may still have stored its
 effect: after a lock, read the transactions again instead of taking the failure as the outcome. A
 send stored as sent goes out again with its resend call, and one finalized is posted again with
-`repostTransaction`.
+`repostTransaction`, which fails with `PaymentExpired` once the chain tip reaches the send's cutoff
+(see `paymentExpired` in the error table).
 
 `deleteWallet(runtime:, config:, store:)` deletes the database in `dataDir`, the vault in the
 store, the PIN key and the failure count. It takes no password or PIN, so the app asks the user to
@@ -571,8 +574,10 @@ change output.
 Draw one `slateId` when the user approves a payment and pass it on every try of that payment. The
 wallet makes one payment under an id: a second call fails with `SlateIdTaken`, whose `txId` names
 the first payment, and stores nothing. Read the state of that payment and show it. When it was
-cancelled, a new approval needs a new `slateId`. An answer to an invoice or a payment request goes under the
-id its issuer chose, so `slateId` is ignored there and a second payment is refused in any case.
+cancelled, a new approval needs a new `slateId`. When `txId` is null, the id belongs to an incoming
+transaction or a declined send: this call paid nothing, and a new approval needs a new `slateId`.
+An answer to an invoice or a payment request goes under the id its issuer chose, so `slateId` is
+ignored there and a second payment is refused in any case.
 
 Pass the `fee` the user approved as `maxFee`. When the coins changed since the estimate and the
 payment needs more, it fails with `FeeAboveMaximum` before anything is stored; `neededFee` holds
@@ -676,7 +681,9 @@ with an `outcome` and the send's `transaction`: `recovering` (the details carry 
 send is `cancelled` once it is done) or `spentElsewhere` (another wallet spent an input, nothing is
 left to recover, and the send was closed as cancelled). It fails with `InPool` or `OnChain`
 when the node holds the send, `RecoveryOpen` while an earlier recovery of it is open, and
-`NotRecoverable` for a send it cannot recover. Once a recovery of a payment is stored, even one
+`NotRecoverable` for a send it cannot recover. It takes no `maxFee`: the fee is set by the
+number of inputs, 0.004 EPIC for one, 0.003 for two, 0.002 for three and 0.001 for four or more, so
+tell the user before the call. Inputs worth less than the fee cannot be recovered. Once a recovery of a payment is stored, even one
 that failed, the wallet no longer offers the payment: a resend of it is refused and its outbox
 posts end.
 
@@ -1272,7 +1279,8 @@ describes the format.
 is good, in blocks past the chain tip. It defaults to 30, and a value of 10 or less fails with
 `InvalidArgument`, because the payer stops paying 10 blocks before the cutoff. The cutoff is
 `InPersonCode.ttlCutoff`. A send keeps its inputs locked until an answer is finalized, the code
-expires or the send is cancelled. A payment of an in-person invoice keeps its inputs locked until
+expires or the send is cancelled. A finalized send keeps them past the cutoff until it is mined or
+`recoverTransaction` takes them back. A payment of an in-person invoice keeps its inputs locked until
 it is mined or `recoverTransaction` takes them back, also past the code's expiry. With `online`, the code names a reply mailbox on the wallet's
 relay, which the delivery loop watches until the code expires.
 
@@ -1322,8 +1330,10 @@ only when relays are not reached over Tor only. `InPersonPosted.routes` lists an
 `InPersonRoutePost` per route, the mailbox first, with the `route`, an `outcome` (`accepted`,
 `refused` or `failed`) and a `reason`. A shop refuses with `already_finalized`, `expired`,
 `inputs_spent` or `bad_answer`; a failed http route in Tor-only mode reads `tor_expected`. A
-refusal cancels nothing: the app cancels the payment when a direct route refused and no direct
-route accepted, whatever the mailbox did. A direct refusal is final; the shop answers a repeat
+refusal cancels nothing and the payment is signed. When a direct route refused and no direct route
+accepted, the app offers `recoverTransaction`, says it costs a fee, and offers no new payment until
+the recovery is done. The mailbox may have taken the same signed answer, so a refusal does not
+prove the payment dead. A direct refusal is final; the shop answers a repeat
 of an answer it finalized as accepted.
 
 ### Animated QR codes
@@ -1637,9 +1647,12 @@ try {
 }
 ```
 
-When `txId` is set, the call stored a transaction and a later step failed. Cancel it with
-`cancelTransaction(txId:)` or run the step again; until then its inputs stay locked. Read its state
-first: after `InputsSpentElsewhere`, `InputsSpentByOwnTransaction` and `PeerInputsSpent` it has
+When `txId` is set, the call stored a transaction and a later step failed. Read its state first.
+To go on, deliver the stored payment again with its resend call (see the table under
+[Methods](#methods)), or `repostTransaction` when it is finalized;
+do not call the send again, which makes a second payment. To give it up, call `recoverTransaction`
+when `needsSpendBack` is true (it costs a fee), else `cancelTransaction`. Until then its inputs stay
+locked. After `InputsSpentElsewhere`, `InputsSpentByOwnTransaction` and `PeerInputsSpent` it has
 normally already ended. `SlateIdTaken`
 is the exception: `txId` is the payment made before. Read its state and show that payment, and do not
 cancel it or pay again under this id. When it was cancelled, a new approval needs a new `slateId`.
@@ -1709,16 +1722,16 @@ locked, and `txId` is set.
 |---|---|---|
 | 6 | `notEnoughFunds` | the spendable balance is below the amount and fee |
 | 7 | `invalidSlate` | the slate is malformed or not valid for this call |
-| 12 | `paymentExpired` | the slate's time to live passed; nothing was signed or posted |
+| 12 | `paymentExpired` | the slate's time to live passed. A call that makes or answers a payment stored nothing new. From `repostTransaction`, or from finalizing again, the payment is already signed and may still be mined: do not offer to pay again. Its inputs stay locked until it is mined or `recoverTransaction` takes them back |
 | 18 | `notPosted` | the transaction is finalized and stored, but the node did not accept it; `repostTransaction` |
 | 23 | `changedDuringCancel` | another operation changed the transaction during the cancel; nothing was cancelled |
 | 24 | `onChain` | the node holds the kernel; the transaction cannot be cancelled or recovered |
 | 27 | `inPool` | the node's pool holds the transaction; refresh later |
-| 127 | `needsSpendBack` | the send was posted and the pool no longer holds it, or it pays an invoice this wallet signed, so the chain may still mine it; `recoverTransaction` spends its inputs back |
+| 127 | `needsSpendBack` | the send was posted and the pool no longer holds it, it was finalized and its push was taken or went unanswered, or it pays an invoice this wallet signed, so the chain may still mine it; `recoverTransaction` spends its inputs back |
 | 128 | `poolUnread` | the node did not answer the read of its pool; nothing changed, try again |
 | 136 | `feeAboveMaximum` | the payment needs a higher fee than `maxFee` allows; nothing was stored. `neededFee` holds the fee |
-| 137 | `slateIdTaken` | a payment was made under this `slateId` already; nothing new was stored. `txId` names it, and is `null` when the id belongs to an incoming transaction or a declined send |
-| 31 | `notDelivered` | the invoice or payment is stored but the relay did not take it; cancel it |
+| 137 | `slateIdTaken` | a payment was made under this `slateId` already; nothing new was stored. `txId` names it, and is `null` when the id belongs to an incoming transaction or a declined send. For `inPersonInvoiceWith` with a given `slateId`, `txId` is the issued invoice, and is `null` when the id belongs to an outgoing payment |
+| 31 | `notDelivered` | the invoice or payment is stored but the relay did not take it. Cancel an issued invoice. Deliver a signed payment again, or take it back with `recoverTransaction`, which costs a fee. Do not pay again |
 | 45 | `changeTooSmall` | the change cannot split into the requested number of outputs |
 | 46 | `tooHeavy` | the transaction would exceed the input or output limit; send less or consolidate |
 | 47 | `nothingToConsolidate` | `sendToSelf` found fewer than two spendable outputs |
@@ -1727,7 +1740,7 @@ locked, and `txId` is set.
 | 80 | `peerInputsSpent` | the other party spent the inputs it added; the transaction can never be mined |
 | 89 | `foreignProofAddress` | a payment proof was asked for a key this wallet does not sign, or for a listing address |
 | 102 | `savedTransaction` | the text is a record another Epic wallet keeps in its `saved_txs` directory |
-| 115 | `cancelledOnRelay` | the relay refused a send or an answer because the other party cancelled the transaction there; nothing changes in this wallet: the transaction keeps its inputs locked until it is cancelled here, or expires if it is not signed |
+| 115 | `cancelledOnRelay` | the relay refused a send or an answer because the other party cancelled the transaction there; nothing changes in this wallet: the transaction keeps its inputs locked until it is cancelled here (a signed answer to an invoice needs `recoverTransaction`), or expires if it is not signed |
 
 ### Invoice errors
 
@@ -1813,8 +1826,6 @@ locked, and `txId` is set.
 | 133 | `signInRelatedUnavailable` | the primary origin's site list could not be fetched or read |
 | 134 | `signInSiteRefused` | the site answered the signed answer with an error status |
 | 135 | `signInSiteUnreachable` | the site could not be reached to deliver the answer |
-| 136 | `feeAboveMaximum` | the payment needs a fee above its `maxFee`; `neededFee` is that fee and nothing was stored |
-| 137 | `slateIdTaken` | a payment was already made under this `slateId`; `txId` names it when it is known |
 
 ## Testing
 
