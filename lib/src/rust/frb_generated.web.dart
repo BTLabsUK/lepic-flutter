@@ -300,6 +300,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ListingRef dco_decode_box_autoadd_listing_ref(dynamic raw);
 
   @protected
+  MailboxRefusal dco_decode_box_autoadd_mailbox_refusal(dynamic raw);
+
+  @protected
   MockPushRefusal dco_decode_box_autoadd_mock_push_refusal(dynamic raw);
 
   @protected
@@ -745,6 +748,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MailboxProbeStep dco_decode_mailbox_probe_step(dynamic raw);
 
   @protected
+  MailboxRefusal dco_decode_mailbox_refusal(dynamic raw);
+
+  @protected
   MailboxRemoved dco_decode_mailbox_removed(dynamic raw);
 
   @protected
@@ -841,6 +847,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ListingRef? dco_decode_opt_box_autoadd_listing_ref(dynamic raw);
+
+  @protected
+  MailboxRefusal? dco_decode_opt_box_autoadd_mailbox_refusal(dynamic raw);
 
   @protected
   MockPushRefusal? dco_decode_opt_box_autoadd_mock_push_refusal(dynamic raw);
@@ -1470,6 +1479,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ListingRef sse_decode_box_autoadd_listing_ref(SseDeserializer deserializer);
 
   @protected
+  MailboxRefusal sse_decode_box_autoadd_mailbox_refusal(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MockPushRefusal sse_decode_box_autoadd_mock_push_refusal(
     SseDeserializer deserializer,
   );
@@ -2017,6 +2031,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MailboxProbeStep sse_decode_mailbox_probe_step(SseDeserializer deserializer);
 
   @protected
+  MailboxRefusal sse_decode_mailbox_refusal(SseDeserializer deserializer);
+
+  @protected
   MailboxRemoved sse_decode_mailbox_removed(SseDeserializer deserializer);
 
   @protected
@@ -2145,6 +2162,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ListingRef? sse_decode_opt_box_autoadd_listing_ref(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MailboxRefusal? sse_decode_opt_box_autoadd_mailbox_refusal(
     SseDeserializer deserializer,
   );
 
@@ -2921,6 +2943,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_mailbox_refusal(
+    MailboxRefusal self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_mock_push_refusal(
     MockPushRefusal self,
     SseSerializer serializer,
@@ -3608,6 +3636,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_mailbox_refusal(
+    MailboxRefusal self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_mailbox_removed(
     MailboxRemoved self,
     SseSerializer serializer,
@@ -3769,6 +3803,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_listing_ref(
     ListingRef? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_mailbox_refusal(
+    MailboxRefusal? self,
     SseSerializer serializer,
   );
 

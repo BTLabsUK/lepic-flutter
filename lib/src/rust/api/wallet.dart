@@ -836,7 +836,9 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// `mailboxes`, `NoSharedMailbox` before anything is stored when a payment to the
   /// payee's mailbox would go through a list that keeps none of the shipped mailboxes and
   /// `mailboxes` names none (the message names the shipped ones; ask the user for the
-  /// payee's mailbox), and as `send` fails.
+  /// payee's mailbox), and as `send` fails. A lock during the call can return `Cancelled` for a
+  /// payment that is stored and goes out after the next unlock: read the transactions again
+  /// before a new payment is offered.
   Future<Epic1Paid> epic1Pay({
     required String link,
     BigInt? amount,

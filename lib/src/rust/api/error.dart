@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `app_data_kind`, `chained`, `contact_encode_kind`, `engine_kind`, `epic1_kind`, `from_inner`, `from_send`, `in_person_kind`, `mailbox_kind`, `new`, `refused_offline`, `schema_too_new`, `with_tx`
+// These functions are ignored because they are not marked as `pub`: `app_data_kind`, `chained`, `contact_encode_kind`, `engine_kind`, `epic1_kind`, `from_inner`, `from_send`, `in_person_kind`, `mailbox_kind`, `new`, `refused_offline`, `schema_too_new`, `sign_in_kind`, `with_tx`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// The error of every fallible call. `message` is English for logs and bug reports; it never
@@ -25,7 +25,14 @@ class WalletError implements FrbException {
   /// The transaction a failed call stored and left behind with its inputs locked, when a
   /// later step failed or the call's own clean-up cancel failed: cancel it with
   /// `cancel_transaction`, or try its step again. `None` when nothing was left behind.
+  ///
+  /// For `SlateIdTaken` it is the payment an earlier call made under the same id, which may
+  /// have been delivered: show it, and do not cancel it because of this error.
   final int? txId;
+
+  /// The fee the payment needs, in base units, for `FeeAboveMaximum`. `None` for every
+  /// other kind.
+  final BigInt? neededFee;
 
   /// The file a damaged database was moved to, for `DamagedDatabase` and `DamagedKept`.
   /// `None` for every other kind.
@@ -46,6 +53,7 @@ class WalletError implements FrbException {
     required this.code,
     required this.message,
     this.txId,
+    this.neededFee,
     this.setAside,
     this.retryAfterSecs,
     this.mailbox,
@@ -60,6 +68,7 @@ class WalletError implements FrbException {
       code.hashCode ^
       message.hashCode ^
       txId.hashCode ^
+      neededFee.hashCode ^
       setAside.hashCode ^
       retryAfterSecs.hashCode ^
       mailbox.hashCode;
@@ -73,6 +82,7 @@ class WalletError implements FrbException {
           code == other.code &&
           message == other.message &&
           txId == other.txId &&
+          neededFee == other.neededFee &&
           setAside == other.setAside &&
           retryAfterSecs == other.retryAfterSecs &&
           mailbox == other.mailbox;
@@ -507,7 +517,17 @@ enum WalletErrorKind {
   signInSiteRefused,
 
   /// The site could not be reached with the signed answer.
-  signInSiteUnreachable;
+  signInSiteUnreachable,
+
+  /// The payment needs a fee above the `max_fee` it was given; `WalletError.needed_fee` is
+  /// that fee. Nothing was stored or locked. Show the new fee and ask again.
+  feeAboveMaximum,
+
+  /// The wallet already stores the slate id the payment was given, so nothing was stored a
+  /// second time. `WalletError.tx_id` is the payment already made under it, when the id is
+  /// one of this wallet's payments: show that payment in the state it is in. When it was
+  /// cancelled, a new approval needs a new id.
+  slateIdTaken;
 
   /// The stable number of this kind.
   Future<int> code() =>

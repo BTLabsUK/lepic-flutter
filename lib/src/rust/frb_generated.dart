@@ -11495,6 +11495,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MailboxRefusal dco_decode_box_autoadd_mailbox_refusal(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_mailbox_refusal(raw);
+  }
+
+  @protected
   MockPushRefusal dco_decode_box_autoadd_mock_push_refusal(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_mock_push_refusal(raw);
@@ -11865,12 +11871,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Epic1Attempt dco_decode_epic_1_attempt(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return Epic1Attempt(
       host: dco_decode_String(arr[0]),
       error: dco_decode_opt_String(arr[1]),
       uncertain: dco_decode_bool(arr[2]),
+      refusal: dco_decode_opt_box_autoadd_mailbox_refusal(arr[3]),
     );
   }
 
@@ -12906,6 +12913,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MailboxRefusal dco_decode_mailbox_refusal(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return MailboxRefusal(
+      reason: dco_decode_opt_String(arr[0]),
+      retryAfterSecs: dco_decode_opt_box_autoadd_u_64(arr[1]),
+      retryable: dco_decode_bool(arr[2]),
+    );
+  }
+
+  @protected
   MailboxRemoved dco_decode_mailbox_removed(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -13166,6 +13186,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ListingRef? dco_decode_opt_box_autoadd_listing_ref(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_listing_ref(raw);
+  }
+
+  @protected
+  MailboxRefusal? dco_decode_opt_box_autoadd_mailbox_refusal(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_mailbox_refusal(raw);
   }
 
   @protected
@@ -13852,14 +13878,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SelfSendRequest dco_decode_self_send_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return SelfSendRequest(
       inputs: dco_decode_self_inputs(arr[0]),
       named: dco_decode_list_String(arr[1]),
       outputs: dco_decode_self_outputs(arr[2]),
       count: dco_decode_u_32(arr[3]),
       amounts: dco_decode_list_prim_u_64_strict(arr[4]),
+      slateId: dco_decode_opt_String(arr[5]),
+      maxFee: dco_decode_opt_box_autoadd_u_64(arr[6]),
     );
   }
 
@@ -13883,12 +13911,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SendOptions dco_decode_send_options(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return SendOptions(
       strategy: dco_decode_selection_strategy(arr[0]),
       changeOutputs: dco_decode_u_32(arr[1]),
       excludeOutputs: dco_decode_list_String(arr[2]),
+      slateId: dco_decode_opt_String(arr[3]),
+      maxFee: dco_decode_opt_box_autoadd_u_64(arr[4]),
     );
   }
 
@@ -14303,16 +14333,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   WalletError dco_decode_wallet_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return WalletError(
       kind: dco_decode_wallet_error_kind(arr[0]),
       code: dco_decode_u_32(arr[1]),
       message: dco_decode_String(arr[2]),
       txId: dco_decode_opt_box_autoadd_u_32(arr[3]),
-      setAside: dco_decode_opt_String(arr[4]),
-      retryAfterSecs: dco_decode_opt_box_autoadd_u_32(arr[5]),
-      mailbox: dco_decode_opt_String(arr[6]),
+      neededFee: dco_decode_opt_box_autoadd_u_64(arr[4]),
+      setAside: dco_decode_opt_String(arr[5]),
+      retryAfterSecs: dco_decode_opt_box_autoadd_u_32(arr[6]),
+      mailbox: dco_decode_opt_String(arr[7]),
     );
   }
 
@@ -14899,6 +14930,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MailboxRefusal sse_decode_box_autoadd_mailbox_refusal(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_mailbox_refusal(deserializer));
+  }
+
+  @protected
   MockPushRefusal sse_decode_box_autoadd_mock_push_refusal(
     SseDeserializer deserializer,
   ) {
@@ -15360,10 +15399,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_host = sse_decode_String(deserializer);
     var var_error = sse_decode_opt_String(deserializer);
     var var_uncertain = sse_decode_bool(deserializer);
+    var var_refusal = sse_decode_opt_box_autoadd_mailbox_refusal(deserializer);
     return Epic1Attempt(
       host: var_host,
       error: var_error,
       uncertain: var_uncertain,
+      refusal: var_refusal,
     );
   }
 
@@ -16724,6 +16765,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MailboxRefusal sse_decode_mailbox_refusal(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_reason = sse_decode_opt_String(deserializer);
+    var var_retryAfterSecs = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_retryable = sse_decode_bool(deserializer);
+    return MailboxRefusal(
+      reason: var_reason,
+      retryAfterSecs: var_retryAfterSecs,
+      retryable: var_retryable,
+    );
+  }
+
+  @protected
   MailboxRemoved sse_decode_mailbox_removed(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_removed = sse_decode_bool(deserializer);
@@ -17131,6 +17185,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_listing_ref(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  MailboxRefusal? sse_decode_opt_box_autoadd_mailbox_refusal(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_mailbox_refusal(deserializer));
     } else {
       return null;
     }
@@ -18057,12 +18124,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_outputs = sse_decode_self_outputs(deserializer);
     var var_count = sse_decode_u_32(deserializer);
     var var_amounts = sse_decode_list_prim_u_64_strict(deserializer);
+    var var_slateId = sse_decode_opt_String(deserializer);
+    var var_maxFee = sse_decode_opt_box_autoadd_u_64(deserializer);
     return SelfSendRequest(
       inputs: var_inputs,
       named: var_named,
       outputs: var_outputs,
       count: var_count,
       amounts: var_amounts,
+      slateId: var_slateId,
+      maxFee: var_maxFee,
     );
   }
 
@@ -18091,10 +18162,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_strategy = sse_decode_selection_strategy(deserializer);
     var var_changeOutputs = sse_decode_u_32(deserializer);
     var var_excludeOutputs = sse_decode_list_String(deserializer);
+    var var_slateId = sse_decode_opt_String(deserializer);
+    var var_maxFee = sse_decode_opt_box_autoadd_u_64(deserializer);
     return SendOptions(
       strategy: var_strategy,
       changeOutputs: var_changeOutputs,
       excludeOutputs: var_excludeOutputs,
+      slateId: var_slateId,
+      maxFee: var_maxFee,
     );
   }
 
@@ -18625,6 +18700,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_code = sse_decode_u_32(deserializer);
     var var_message = sse_decode_String(deserializer);
     var var_txId = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_neededFee = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_setAside = sse_decode_opt_String(deserializer);
     var var_retryAfterSecs = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_mailbox = sse_decode_opt_String(deserializer);
@@ -18633,6 +18709,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       code: var_code,
       message: var_message,
       txId: var_txId,
+      neededFee: var_neededFee,
       setAside: var_setAside,
       retryAfterSecs: var_retryAfterSecs,
       mailbox: var_mailbox,
@@ -19441,6 +19518,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_mailbox_refusal(
+    MailboxRefusal self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_mailbox_refusal(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_mock_push_refusal(
     MockPushRefusal self,
     SseSerializer serializer,
@@ -19875,6 +19961,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.host, serializer);
     sse_encode_opt_String(self.error, serializer);
     sse_encode_bool(self.uncertain, serializer);
+    sse_encode_opt_box_autoadd_mailbox_refusal(self.refusal, serializer);
   }
 
   @protected
@@ -20929,6 +21016,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_mailbox_refusal(
+    MailboxRefusal self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.reason, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.retryAfterSecs, serializer);
+    sse_encode_bool(self.retryable, serializer);
+  }
+
+  @protected
   void sse_encode_mailbox_removed(
     MailboxRemoved self,
     SseSerializer serializer,
@@ -21299,6 +21397,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_listing_ref(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_mailbox_refusal(
+    MailboxRefusal? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_mailbox_refusal(self, serializer);
     }
   }
 
@@ -22088,6 +22199,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_self_outputs(self.outputs, serializer);
     sse_encode_u_32(self.count, serializer);
     sse_encode_list_prim_u_64_strict(self.amounts, serializer);
+    sse_encode_opt_String(self.slateId, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.maxFee, serializer);
   }
 
   @protected
@@ -22107,6 +22220,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_selection_strategy(self.strategy, serializer);
     sse_encode_u_32(self.changeOutputs, serializer);
     sse_encode_list_String(self.excludeOutputs, serializer);
+    sse_encode_opt_String(self.slateId, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.maxFee, serializer);
   }
 
   @protected
@@ -22488,6 +22603,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.code, serializer);
     sse_encode_String(self.message, serializer);
     sse_encode_opt_box_autoadd_u_32(self.txId, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.neededFee, serializer);
     sse_encode_opt_String(self.setAside, serializer);
     sse_encode_opt_box_autoadd_u_32(self.retryAfterSecs, serializer);
     sse_encode_opt_String(self.mailbox, serializer);
@@ -23414,7 +23530,9 @@ class EpicWalletImpl extends RustOpaque implements EpicWallet {
   /// `mailboxes`, `NoSharedMailbox` before anything is stored when a payment to the
   /// payee's mailbox would go through a list that keeps none of the shipped mailboxes and
   /// `mailboxes` names none (the message names the shipped ones; ask the user for the
-  /// payee's mailbox), and as `send` fails.
+  /// payee's mailbox), and as `send` fails. A lock during the call can return `Cancelled` for a
+  /// payment that is stored and goes out after the next unlock: read the transactions again
+  /// before a new payment is offered.
   Future<Epic1Paid> epic1Pay({
     required String link,
     BigInt? amount,

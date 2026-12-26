@@ -565,6 +565,18 @@ change output.
 | `strategy` | `SelectionStrategy.smallest`: the fewest of the smallest outputs that cover amount and fee. `all`: every spendable output, up to 500 |
 | `changeOutputs` | 1 to 10 outputs for the change, equal parts with the remainder on the last; each adds to the fee |
 | `excludeOutputs` | up to 500 output commitments (66 hex characters) the send must not take; unknown ones are ignored |
+| `slateId` | the UUID the payment is made under, best a random one; `null` draws one |
+| `maxFee` | the highest fee the payment may charge, in base units; `null` sets no limit |
+
+Draw one `slateId` when the user approves a payment and pass it on every try of that payment. The
+wallet makes one payment under an id: a second call fails with `SlateIdTaken`, whose `txId` names
+the first payment, and stores nothing. Read the state of that payment and show it. When it was
+cancelled, a new approval needs a new `slateId`. An answer to an invoice or a payment request goes under the
+id its issuer chose, so `slateId` is ignored there and a second payment is refused in any case.
+
+Pass the `fee` the user approved as `maxFee`. When the coins changed since the estimate and the
+payment needs more, it fails with `FeeAboveMaximum` before anything is stored; `neededFee` holds
+the fee to show for a new approval. Every call that takes `SendOptions` honours both fields.
 
 `estimateFee(amount:, minimumConfirmations:, options:)` returns a `FeeEstimate` (`fee`,
 `inputCount`, `change`, `locked`, `changeOutputs`, `slateBytes`, `slateLimit`) and locks nothing. A
@@ -790,6 +802,7 @@ normal network transaction, never through the Epicbox address. `SelfSendRequest`
 (`SelfInputs.all`, `smallest`, `named`) with `outputs` (`SelfOutputs.count` or `amounts`), 1 to 10
 outputs in all. A split into `n` is `all` with `count` `n`; a merge is `all` with `count` 1. It
 appears as two transactions over transport `self`. `SelfSentTx` holds both transaction ids.
+`slateId` and `maxFee` work as in [`SendOptions`](#choosing-inputs-and-change).
 
 ### Inspecting slates
 
@@ -1394,7 +1407,12 @@ shipped mailboxes and `mailboxes` is empty, `epic1Pay` fails with `NoSharedMailb
 anything is stored: nothing says the payee reads the user's mailboxes. Ask the user for the
 payee's mailbox and pay again with it in `mailboxes`. `Epic1Paid.attempts` lists the posts, `posted` the route, from
 0, the payment was posted on, and `uncertain` the first route that may hold the payment though its
-post failed: show that the payment may still arrive and do not offer to pay again. A second payment
+post failed: show that the payment may still arrive and do not offer to pay again. When `posted` is
+null the payment is stored all the same and goes out later: do not offer to pay again either. An
+attempt a mailbox refused has a `refusal`: its `reason` in the mailbox's words, `retryAfterSecs`
+when it named a wait, and `retryable`, false when the mailbox will not take the payment later. A
+wallet locked during the call can make it fail with `Cancelled` though the payment is stored: read
+the transactions again before offering to pay. A second payment
 to a link is made while the first waits. The delivery loop reads the payment's answer on the relays
 the payment went to and on those of the list, and finalizes it. `epic1LinkRead` fails with `NotAnEpic1Link`, `Epic1WrongNetwork` or
 `Epic1CannotPay` for a link that names no relay this wallet can use.
@@ -1590,7 +1608,8 @@ Every fallible call throws a `WalletError`. Its fields:
 | `kind` | a `WalletErrorKind`, the failure the app acts on |
 | `code` | the kind's stable number, for an app that stores or sends the error |
 | `message` | English text for logs and bug reports; it never holds a secret |
-| `txId` | the stored transaction a failed call left behind with its inputs locked, if any |
+| `txId` | the stored transaction a failed call left behind with its inputs locked, if any; for `SlateIdTaken`, the payment made earlier under the id |
+| `neededFee` | for `FeeAboveMaximum`, the fee the payment needs, in base units; `null` otherwise |
 | `setAside` | for `DamagedDatabase` and `DamagedKept`, the path of the damaged database file LEPIC kept; `null` otherwise |
 | `retryAfterSecs` | the seconds a mailbox or peer asked the wallet to wait before it posts again, when a refusal named a wait (a rate limit or a full slot); `null` otherwise |
 | `mailbox` | the mailbox, `host[:port]`, that refused a post, or that an epic1 link of an earlier release names, when the error says which; `null` otherwise |
@@ -1615,7 +1634,9 @@ try {
 ```
 
 When `txId` is set, the call stored a transaction and a later step failed. Cancel it with
-`cancelTransaction(txId:)` or run the step again; until then its inputs stay locked.
+`cancelTransaction(txId:)` or run the step again; until then its inputs stay locked. `SlateIdTaken`
+is the exception: `txId` is the payment made before. Read its state and show that payment, and do not
+cancel it or pay again under this id. When it was cancelled, a new approval needs a new `slateId`.
 
 Each call's doc comment lists the kinds it throws. The numbers are part of the API. Numbers 28,
 32 to 36, 38, 39, 65, 83, 86, 94, 97 to 101, 105, 107 and 114 are unused. `WalletErrorKind.code()` is an
@@ -1689,6 +1710,8 @@ locked, and `txId` is set.
 | 27 | `inPool` | the node's pool holds the transaction; refresh later |
 | 127 | `needsSpendBack` | the send was posted and the pool no longer holds it, or it pays an invoice this wallet signed, so the chain may still mine it; `recoverTransaction` spends its inputs back |
 | 128 | `poolUnread` | the node did not answer the read of its pool; nothing changed, try again |
+| 136 | `feeAboveMaximum` | the payment needs a higher fee than `maxFee` allows; nothing was stored. `neededFee` holds the fee |
+| 137 | `slateIdTaken` | a payment was made under this `slateId` already; nothing new was stored. `txId` names it, and is `null` when the id belongs to an incoming transaction or a declined send |
 | 31 | `notDelivered` | the invoice or payment is stored but the relay did not take it; cancel it |
 | 45 | `changeTooSmall` | the change cannot split into the requested number of outputs |
 | 46 | `tooHeavy` | the transaction would exceed the input or output limit; send less or consolidate |
@@ -1784,6 +1807,8 @@ locked, and `txId` is set.
 | 133 | `signInRelatedUnavailable` | the primary origin's site list could not be fetched or read |
 | 134 | `signInSiteRefused` | the site answered the signed answer with an error status |
 | 135 | `signInSiteUnreachable` | the site could not be reached to deliver the answer |
+| 136 | `feeAboveMaximum` | the payment needs a fee above its `maxFee`; `neededFee` is that fee and nothing was stored |
+| 137 | `slateIdTaken` | a payment was already made under this `slateId`; `txId` names it when it is known |
 
 ## Testing
 

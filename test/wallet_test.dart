@@ -203,6 +203,8 @@ const errorCodes = {
   WalletErrorKind.signInRelatedUnavailable: 133,
   WalletErrorKind.signInSiteRefused: 134,
   WalletErrorKind.signInSiteUnreachable: 135,
+  WalletErrorKind.feeAboveMaximum: 136,
+  WalletErrorKind.slateIdTaken: 137,
 };
 
 Matcher throwsWalletError(WalletErrorKind kind) => throwsA(
@@ -856,6 +858,47 @@ void main() {
       TorFailureKind.missing,
     );
     expect(events.last.kind, TorEventKind.stopped);
+  });
+
+  test('one approval makes one payment at the approved fee', () async {
+    final (alice, _, _) = await fundedPair('approval');
+    final estimate = await alice.estimateFee(
+      amount: BigInt.from(3 * epic),
+      minimumConfirmations: BigInt.one,
+    );
+    Future<Slate> send(BigInt maxFee) => alice.createSendSlate(
+      amount: BigInt.from(3 * epic),
+      minimumConfirmations: BigInt.one,
+      options: SendOptions(
+        strategy: SelectionStrategy.smallest,
+        changeOutputs: 1,
+        excludeOutputs: const [],
+        slateId: '0436430c-2b02-624c-2032-570501212b00',
+        maxFee: maxFee,
+      ),
+    );
+
+    await expectLater(
+      send(estimate.fee - BigInt.one),
+      throwsA(
+        isA<WalletError>()
+            .having((e) => e.kind, 'kind', WalletErrorKind.feeAboveMaximum)
+            .having((e) => e.neededFee, 'neededFee', estimate.fee)
+            .having((e) => e.txId, 'txId', isNull),
+      ),
+    );
+    expect((await alice.summary(refresh: false)).locked, BigInt.zero);
+
+    final sent = await send(estimate.fee);
+    expect(sent.slateId, '0436430c-2b02-624c-2032-570501212b00');
+    await expectLater(
+      send(estimate.fee),
+      throwsA(
+        isA<WalletError>()
+            .having((e) => e.kind, 'kind', WalletErrorKind.slateIdTaken)
+            .having((e) => e.txId, 'txId', sent.txId),
+      ),
+    );
   });
 
   test('history, fees and offline balance follow a send', () async {
