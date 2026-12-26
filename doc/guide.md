@@ -666,8 +666,8 @@ names a stored transaction, so drop the send from the list. `WalletEvent.decline
 words the receiver gave with its decline (a shop's payment check, for example "Order 1042 is
 1.0 EPIC"), or null when it gave none. The event is the only place the note of an erased send
 arrives, so show it with the notice of the decline, as the receiver's own text. `receiverDeclinedAtMs` is set only on
-a send an older version recorded as declined, or one a decline could not erase (a send to the
-wallet itself, or one an open recovery holds); show such a send as declined by the receiver.
+a send kept as declined: one stored with its decline, or one a decline could not erase (a send to
+the wallet itself, or one an open recovery holds); show such a send as declined by the receiver.
 `receiverDeclinedNote` is the words the receiver gave with its decline, or null when it gave none;
 show it as the receiver's own text, never as markup or a link. A
 sender's `posted` or `cancelled` notice sets `senderReportedPostedAtMs` or
@@ -700,8 +700,8 @@ The value applies to every push the wallet makes: `finalizeAndPost`, `finalizeFi
 `sealedFinalize`, `inPersonFinalize`, the finalize of an HTTP or Tor payee's direct answer,
 `repostTransaction`, `sendToSelf`, `recoverTransaction`, and the pushes the wallet makes on its own
 (the push again of a transaction the node does not hold at a refresh, the finalize of a payment or
-answer as it arrives, a spend back). The explicit pushes pushed by fluff in earlier versions; they
-now follow the wallet's value, so a host that wants fluff sets it.
+answer as it arrives, a spend back). The explicit pushes follow the wallet's value too, so a host
+that wants fluff sets it.
 
 ### Transaction details
 
@@ -735,9 +735,9 @@ For an `Expired` transaction, `expiredReason` says why the wallet ended it:
 
 | `ExpiredReason` | Meaning |
 |---|---|
-| `rejectedByNode` | set by an earlier version, for a send the node's pool refused every push of until its cutoff; its inputs are spendable again, and it becomes `Confirmed` if another node mines it. A send that is signed no longer ends at its cutoff: it keeps its inputs until it is mined or recovered |
+| `rejectedByNode` | a send ended at its cutoff after the node's pool refused its every push; its inputs are spendable again, and it becomes `Confirmed` if another node mines it. A send that is signed does not end at its cutoff: it keeps its inputs until it is mined or recovered |
 | `noAnswer` | the answer to a payment or invoice this wallet started never came before its cutoff; no kernel of it can be mined |
-| `notMined` | a payment received or an invoice this wallet issued was answered but not mined before its cutoff, or an earlier version ended a payment there; its kernel may still be mined |
+| `notMined` | a payment received or an invoice this wallet issued was answered but not mined before its cutoff; its kernel may still be mined |
 | `orphaned` | a block reward whose block a reorganisation replaced after it was confirmed; its output counts in no balance, and it becomes `Confirmed` again if the chain returns to that block |
 | `inputsReorged` | a send whose inputs a reorganisation took, still gone 60 blocks after the wallet first saw them gone; its coins went back to the transactions that made them and count as unconfirmed until those are mined again |
 
@@ -1626,7 +1626,7 @@ Every fallible call throws a `WalletError`. Its fields:
 | `neededFee` | for `FeeAboveMaximum`, the fee the payment needs, in base units; `null` otherwise |
 | `setAside` | for `DamagedDatabase` and `DamagedKept`, the path of the damaged database file LEPIC kept; `null` otherwise |
 | `retryAfterSecs` | the seconds a mailbox or peer asked the wallet to wait before it posts again, when a refusal named a wait (a rate limit or a full slot); `null` otherwise |
-| `mailbox` | the mailbox, `host[:port]`, that refused a post, or that an epic1 link of an earlier release names, when the error says which; `null` otherwise |
+| `mailbox` | the mailbox, `host[:port]`, that refused a post, or that an epic1 link of LEPIC 0.5 or earlier names, when the error says which; `null` otherwise |
 
 `toString` prints `WalletError(<kind name>, <code>): <message>`. Branch on `kind`, not on the
 message.
