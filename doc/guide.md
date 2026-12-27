@@ -636,15 +636,15 @@ fails with `OnChain` or `InPool` when the node holds the finalized transaction, 
 `NeedsSpendBack` when the chain may still mine the payment (call `recoverTransaction`), and with
 `PoolUnread` when the node did not answer the pool read (nothing changed; try again). The chain
 may still mine a send that was pushed to the node (posted, or finalized with a push the node took
-or did not answer), and the payment of an invoice this wallet signed (state sent, its signed answer
-stored): the issuer may still post it. An invoice this wallet issued and a payment it has not
-signed cancel plainly.
+or did not answer), a finalized send that `finishedPayment` gave out, and the payment of an
+invoice this wallet signed (state sent, its signed answer stored): the issuer may still post it.
+An invoice this wallet issued and a payment it has not signed cancel plainly.
 
 `TransactionDetails.needsSpendBack` is true when a cancel would fail with `NeedsSpendBack`: a posted
-send, a finalized send whose push the node did not refuse, the payment of an invoice this wallet
-signed, and both entries of a send to the wallet itself. Only `recoverTransaction` ends it; it costs
-a fee, so say so before the user taps Cancel. `recoverable` says whether `recoverTransaction` takes
-it now: its inputs are all held for it and pay the fee, and no recovery of it is open, or the open
+send, a finalized send whose push the node did not refuse or that `finishedPayment` gave out, the
+payment of an invoice this wallet signed, and both entries of a send to the wallet itself. Only
+`recoverTransaction` ends it; it costs a fee, so say so before the user taps Cancel. `recoverable`
+says whether `recoverTransaction` takes it now: its inputs are all held for it and pay the fee, and no recovery of it is open, or the open
 one is `uncertain`, which the call pushes again. For a send to the wallet itself either entry may be
 given; the outgoing one is spent back. A send another wallet on the phrase killed has
 `cancelledReason` `spentElsewhere`.
@@ -823,7 +823,8 @@ appears as two transactions over transport `self`. `SelfSentTx` holds both trans
 `stage`: an S1 to `receiveSlate`, an I1 to `payInvoiceSlate` once the user approved it, an S2 or I2
 to `finalizeAndPost`. `finishedPayment`
 returns the final slate of a finalized, posted or confirmed transaction as legacy V3 JSON, which
-`epic-wallet post -i` reads, to post from another device. `encodeUrSlate` and `decodeUrSlate`
+`epic-wallet post -i` reads, to post from another device; a finalized send counts as given out from
+then on ([Offline sessions](#offline-sessions)). `encodeUrSlate` and `decodeUrSlate`
 convert a slate to and from the parts of an animated QR code
 ([QR codes](#qr-codes-and-in-person-transfers)).
 
@@ -1586,7 +1587,12 @@ the highest chain tip the last refresh confirmed, and fail with `Offline` when t
 refresh the wallet online once before going offline. Finalizing stores the transaction as
 `finalized` without posting it, and `FinalizedTx.posted` is false. `finishedPayment(txId:)` returns
 the final slate as legacy V3 JSON, which `epic-wallet post -i` reads. Save it as a file, or show it
-with `encodeUrSlate`, for a device that posts it.
+with `encodeUrSlate`, for a device that posts it. The call records that the payment was given out
+before it returns it, and fails when it cannot: from then on `needsSpendBack` is true for the send
+and only `recoverTransaction` ends it. That takes a node: in an offline session `cancelTransaction`
+and `recoverTransaction` fail with `Offline`, so the user recovers the payment with the wallet
+opened online. Call `finishedPayment` when the user opens the code or saves, shares or copies the
+payment, not to draw the screen that offers them.
 
 `ContactRelayMode.offline` is a separate setting of the contact calls. It leaves the wallet able to
 reach the node and stops only the contact calls from reaching a relay
@@ -1739,7 +1745,7 @@ locked, and `txId` is set.
 | 23 | `changedDuringCancel` | another operation changed the transaction during the cancel; nothing was cancelled |
 | 24 | `onChain` | the node holds the kernel; the transaction cannot be cancelled or recovered |
 | 27 | `inPool` | the node's pool holds the transaction; refresh later |
-| 127 | `needsSpendBack` | the send was posted and the pool no longer holds it, it was finalized and its push was taken or went unanswered, or it pays an invoice this wallet signed, so the chain may still mine it; `recoverTransaction` spends its inputs back |
+| 127 | `needsSpendBack` | the send was posted and the pool no longer holds it, it was finalized and its push was taken or went unanswered or `finishedPayment` gave it out, or it pays an invoice this wallet signed, so the chain may still mine it; `recoverTransaction` spends its inputs back |
 | 128 | `poolUnread` | the node did not answer the read of its pool; nothing changed, try again |
 | 136 | `feeAboveMaximum` | the payment needs a higher fee than `maxFee` allows; nothing was stored. `neededFee` holds the fee |
 | 137 | `slateIdTaken` | a payment was made under this `slateId` already; nothing new was stored. `txId` names it, and is `null` when the id belongs to an incoming transaction or a declined send. For `inPersonInvoiceWith` with a given `slateId`, `txId` is the issued invoice, and is `null` when the id belongs to an outgoing payment |

@@ -489,9 +489,10 @@ enum WalletErrorKind {
   /// `repost_transaction` posts it once they are mined again, and a cancel gives up.
   inputsReorged,
 
-  /// The transaction left the wallet, posted or a paid invoice, and the node's pool does not hold
-  /// it, so the chain may still mine it: a cancel cannot end it. `recover_transaction` spends its
-  /// inputs back to this wallet; the send ends once that is mined.
+  /// The transaction left the wallet, posted, given out as a finished payment or a paid
+  /// invoice, and the node's pool does not hold it, so the chain may still mine it: a cancel
+  /// cannot end it. `recover_transaction` spends its inputs back to this wallet; the send ends
+  /// once that is mined.
   needsSpendBack,
 
   /// The node did not answer the read of its transaction pool, so a transaction it may hold

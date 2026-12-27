@@ -85,12 +85,13 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   @override
   int get rustContentHash => -1964425825;
 
-  static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
-    stem: 'lepic_ffi',
-    ioDirectory: null,
-    webPrefix: 'pkg/',
-    wasmBindgenName: 'wasm_bindgen',
-  );
+  static const kDefaultExternalLibraryLoaderConfig =
+      ExternalLibraryLoaderConfig(
+        stem: 'lepic_ffi',
+        ioDirectory: null,
+        webPrefix: 'pkg/',
+        wasmBindgenName: 'wasm_bindgen',
+      );
 }
 
 abstract class RustLibApi extends BaseApi {
@@ -22815,17 +22816,19 @@ class EpicWalletImpl extends RustOpaque implements EpicWallet {
   /// Cancels a transaction that was not pushed to the node and unlocks its outputs, and says
   /// how it ended: cancelled now, cancelled already, or closed as cancelled because another
   /// wallet on the phrase spent an input of it. Cancelling an invoice this wallet issued
-  /// withdraws it. A `Finalized` send never pushed, or refused by the node's pool at every
-  /// push, stays cancellable; its kernel is still watched.
+  /// withdraws it. A `Finalized` send never given out by `finished_payment` and
+  /// never pushed, or refused by the node's pool at every push, stays cancellable; its kernel
+  /// is still watched.
   ///
   /// A send pushed to the node may still be mined, so it is not cancelled: a `Posted` send,
   /// or a `Finalized` one with a push the node took or did not answer (a timeout, an
   /// unreachable node, an error that is not a pool refusal), fails with `NeedsSpendBack`, and
-  /// `recover_transaction` spends it back. So does a payment of an invoice once this wallet
-  /// signed it, since the issuer can post it without this wallet; an invoice payment not
-  /// yet signed is cancelled. The two entries of a send to this wallet are one
-  /// payment: once pushed, the cancel of either fails with `NeedsSpendBack` naming the
-  /// outgoing entry. `TransactionDetails.needs_spend_back` says so before the call.
+  /// `recover_transaction` spends it back. So does a `Finalized` send whose finished payment
+  /// was given out, since whoever holds it can post it, and a payment of an invoice once this
+  /// wallet signed it, since the issuer can post it without this wallet; an invoice payment not
+  /// yet signed is cancelled. The two entries of a send to this wallet are one payment: once
+  /// pushed or given out, the cancel of either fails with `NeedsSpendBack` naming the outgoing
+  /// entry. `TransactionDetails.needs_spend_back` says so before the call.
   ///
   /// Also fails with `OnChain` or `InPool` when the node's chain or pool holds the kernel of
   /// a finalized transaction, `PoolUnread` when the node did not answer the pool read, and
@@ -23802,8 +23805,12 @@ class EpicWalletImpl extends RustOpaque implements EpicWallet {
   /// The finished payment of `tx_id`: its stored S3, or the I3 of an invoice this wallet
   /// issued, as legacy V3 slate JSON, which `epic-wallet post -i` reads. Save it as a file,
   /// or show it with `encode_ur_slate`, for a device that posts it, such as from an offline
-  /// session. Reads only the wallet. Fails with `InvalidArgument` for an unknown transaction
-  /// or one that is not `finalized`, `posted` or `confirmed`.
+  /// session. Whoever holds it can post it, so a `Finalized` send counts as given out from this
+  /// call on: `cancel_transaction` then fails with `NeedsSpendBack`, and only
+  /// `recover_transaction` ends it. Call it when the user opens the code, or saves, shares or
+  /// copies the payment, not before. Fails with `InvalidArgument` for an unknown transaction
+  /// or one that is not `finalized`, `posted` or `confirmed`, and with a storage error, giving
+  /// nothing out, when that cannot be stored.
   Future<String> finishedPayment({required int txId}) => RustLib.instance.api
       .crateApiWalletEpicWalletFinishedPayment(that: this, txId: txId);
 
@@ -24513,9 +24520,10 @@ class EpicWalletImpl extends RustOpaque implements EpicWallet {
   /// nothing is pushed: the outcome is `SpentElsewhere` and the send is `Cancelled`. The
   /// recovery's two entries are ordinary self-send transactions. The send is `Cancelled` once the
   /// recovery is `Done`; pay again only then. It is the only way back for a send pushed to the
-  /// node or a signed invoice payment, which `cancel_transaction` refuses with `NeedsSpendBack`.
-  /// For a send to this wallet, either entry may be given: the outgoing entry is spent back, and
-  /// both entries are `Cancelled` once the recovery is `Done`.
+  /// node or given out as a finished payment, or a signed invoice payment, which
+  /// `cancel_transaction` refuses with `NeedsSpendBack`. For a send to this wallet, either entry
+  /// may be given: the outgoing entry is spent back, and both entries are `Cancelled` once the
+  /// recovery is `Done`.
   ///
   /// The recovery pays the fee of its inputs: 0.004 EPIC for one input, 0.003 for two, 0.002
   /// for three and 0.001 for four or more. Inputs worth less than the fee cannot be

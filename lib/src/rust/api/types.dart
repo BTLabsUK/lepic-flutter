@@ -4502,14 +4502,15 @@ class TransactionDetails {
   /// payment, with no open recovery,
   /// whose inputs are all held for it and pay the recovery's fee; or one whose open recovery
   /// is `Uncertain`, which the call posts again. The node may still refuse
-  /// it: the call then fails with `InPool` or `OnChain`. A send pushed to the node, which
-  /// `EpicWallet::cancel_transaction` refuses with `NeedsSpendBack`, ends only this way.
+  /// it: the call then fails with `InPool` or `OnChain`. A send pushed to the node or given out,
+  /// which `EpicWallet::cancel_transaction` refuses with `NeedsSpendBack`, ends only this way.
   final bool recoverable;
 
   /// Whether `EpicWallet::cancel_transaction` refuses the transaction with `NeedsSpendBack`: it,
-  /// or the other entry of its send to the wallet itself, was pushed to the node or is a signed
-  /// invoice payment, and may still be mined. Only `EpicWallet::recover_transaction` then spends
-  /// its inputs again, at the cost of a fee: say so before the user taps Cancel.
+  /// or the other entry of its send to the wallet itself, was pushed to the node, given out by
+  /// `EpicWallet::finished_payment` or is a signed invoice payment, and may still be mined. Only
+  /// `EpicWallet::recover_transaction` then spends its inputs again, at the cost of a fee: say so
+  /// before the user taps Cancel.
   final bool needsSpendBack;
 
   /// Where the post of the payment's slate stands, when the wallet posted it to a route of
