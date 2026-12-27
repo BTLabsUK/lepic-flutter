@@ -640,13 +640,13 @@ or did not answer), and the payment of an invoice this wallet signed (state sent
 stored): the issuer may still post it. An invoice this wallet issued and a payment it has not
 signed cancel plainly.
 
-`TransactionDetails.needsSpendBack` is true when a cancel would fail with `NeedsSpendBack`: a
-posted send, a finalized send whose push the node did not refuse, the payment of an invoice this
-wallet signed, and both entries of a send to the wallet itself. Only `recoverTransaction` ends it;
-it costs a fee, so say so before the user taps Cancel. `recoverable` says whether
-`recoverTransaction` takes it now: its inputs are all held for it and pay the fee, and no
-recovery of it is open. For a send to the wallet itself either entry may be given; the outgoing one is spent
-back. A send another wallet on the phrase killed has `cancelledReason` `spentElsewhere`.
+`TransactionDetails.needsSpendBack` is true when a cancel would fail with `NeedsSpendBack`: a posted
+send, a finalized send whose push the node did not refuse, the payment of an invoice this wallet
+signed, and both entries of a send to the wallet itself. Only `recoverTransaction` ends it; it costs
+a fee, so say so before the user taps Cancel. `recoverable` says whether `recoverTransaction` takes
+it now: its inputs are all held for it and pay the fee, and no recovery of it is confirming. For a
+send to the wallet itself either entry may be given; the outgoing one is spent back. A send another
+wallet on the phrase killed has `cancelledReason` `spentElsewhere`.
 
 With Epicbox 3.1.0 a wallet can also tell the relay to cancel a transaction, so the other wallet
 drops it too. `TransactionDetails.relayCancellable` is true when the transaction has a relay
@@ -659,33 +659,34 @@ go ahead.
 A cancellation the relay reports for the other wallet changes nothing here: LEPIC logs it and
 raises no event. Only the other wallet's own notice or the chain moves a transaction.
 
-When the receiver of a send declines it unanswered with a notice (a paired contact, or the payee
-of an epic1 payment), the send never happened: LEPIC erases it with its change and unlocks its
-inputs, and raises `paymentDeclined` once with its `txId` and `slateId`. That `txId` no longer
-names a stored transaction, so drop the send from the list. `WalletEvent.declinedNote` is the
-words the receiver gave with its decline (a shop's payment check, for example "Order 1042 is
-1.0 EPIC"), or null when it gave none. The event is the only place the note of an erased send
-arrives, so show it with the notice of the decline, as the receiver's own text. `receiverDeclinedAtMs` is set only on
-a send kept as declined: one stored with its decline, or one a decline could not erase (a send to
-the wallet itself, or one an open recovery holds); show such a send as declined by the receiver.
+When the receiver of a send declines it unanswered with a notice (a paired contact, or the payee of
+an epic1 payment), the send never happened: LEPIC erases it with its change and unlocks its inputs,
+and raises `paymentDeclined` once with its `txId` and `slateId`. That `txId` no longer names a
+stored transaction, so drop the send from the list. `WalletEvent.declinedNote` is the words the
+receiver gave with its decline (a shop's payment check, for example "Order 1042 is 1.0 EPIC"), or
+null when it gave none. The event is the only place the note of an erased send arrives, so show it
+with the notice of the decline, as the receiver's own text. `receiverDeclinedAtMs` is set only on a
+send kept as declined: one stored with its decline, or one a decline could not erase (a send to the
+wallet itself, or one an open recovery holds); show such a send as declined by the receiver.
 `receiverDeclinedNote` is the words the receiver gave with its decline, or null when it gave none;
-show it as the receiver's own text, never as markup or a link. A
-sender's `posted` or `cancelled` notice sets `senderReportedPostedAtMs` or
-`senderReportedCancelledAtMs` and raises its event; the payment itself stays as it is. App
-payloads (`contactPostPayload`) use the same path: they raise no `deliveryChanged` and
-`contactOutbox` does not list them.
+show it as the receiver's own text, never as markup or a link. A sender's `posted` or `cancelled`
+notice sets `senderReportedPostedAtMs` or `senderReportedCancelledAtMs` and raises its event; the
+payment itself stays as it is. App payloads (`contactPostPayload`) use the same path: they raise no
+`deliveryChanged` and `contactOutbox` does not list them.
+
 `recoverTransaction(txId:)` gives up a send the network may never mine, once
 `TransactionDetails.recoverable` says it can: it pushes a send to this wallet that spends the send's
 own inputs, so the coins come back and the send can never be mined. It returns a `RecoverResult`
 with an `outcome` and the send's `transaction`: `recovering` (the details carry the `recovery`; the
 send is `cancelled` once it is done) or `spentElsewhere` (another wallet spent an input, nothing is
-left to recover, and the send was closed as cancelled). It fails with `InPool` or `OnChain`
-when the node holds the send, `RecoveryOpen` while an earlier recovery of it is open, and
-`NotRecoverable` for a send it cannot recover. It takes no `maxFee`: the fee is set by the
-number of inputs, 0.004 EPIC for one, 0.003 for two, 0.002 for three and 0.001 for four or more, so
-tell the user before the call. Inputs worth less than the fee cannot be recovered. Once a recovery of a payment is stored, even one
-that failed, the wallet no longer offers the payment: a resend of it is refused and its outbox
-posts end.
+left to recover, and the send was closed as cancelled). It fails with `InPool` or `OnChain` when the
+node holds the send, `RecoveryOpen` while an earlier recovery of it is confirming, and
+`NotRecoverable` for a send it cannot recover. No refresh pushes a recovery again: for one whose
+push went unanswered or that the node no longer holds, call it again and it pushes that same
+recovery. It takes no `maxFee`: the fee is set by the number of inputs, 0.004 EPIC for one, 0.003
+for two, 0.002 for three and 0.001 for four or more, so tell the user before the call. Inputs worth
+less than the fee cannot be recovered. Once a recovery of a payment is stored, even one that failed,
+the wallet no longer offers the payment: a resend of it is refused and its outbox posts end.
 
 ### Push propagation
 
@@ -699,9 +700,8 @@ setting. A push under way keeps the value it started with.
 The value applies to every push the wallet makes: `finalizeAndPost`, `finalizeFile`,
 `sealedFinalize`, `inPersonFinalize`, the finalize of an HTTP or Tor payee's direct answer,
 `repostTransaction`, `sendToSelf`, `recoverTransaction`, and the pushes the wallet makes on its own
-(the push again of a transaction the node does not hold at a refresh, the finalize of a payment or
-answer as it arrives, a spend back). The explicit pushes follow the wallet's value too, so a host
-that wants fluff sets it.
+(the finalize of a payment or answer as it arrives, a spend back). The explicit pushes follow the
+wallet's value too, so a host that wants fluff sets it.
 
 ### Transaction details
 
@@ -709,11 +709,11 @@ that wants fluff sets it.
 address: a link's payment or an epic1 file opened here. Its `transport` is the same as for any
 other receive, so this is the field that tells it apart.
 
-`TransactionDetails.delivery` (`DeliveryView`) is set once the wallet posted the payment's slate
-to a route of an epic1 link or to a contact's mailbox. Its `state` is `queued`, `sent`,
-`uncertain` (the post went unanswered and is posted again on the same route; it may have arrived)
-or `failed` (no route took it, or its time or cutoff ran out); `updatedAtMs` and `error` go with
-it. Each change raises one `deliveryChanged` event with `slateId`, `relay` and `deliveryState`.
+`TransactionDetails.delivery` (`DeliveryView`) is set once the wallet posted the payment's slate to
+a route of an epic1 link or to a contact's mailbox. Its `state` is `queued`, `sent`, `uncertain`
+(the post went unanswered and may have arrived; an outgoing payment is posted again only by a call)
+or `failed` (no route took it, or its time or cutoff ran out); `updatedAtMs` and `error` go with it.
+Each change raises one `deliveryChanged` event with `slateId`, `relay` and `deliveryState`.
 
 A send over stock Epicbox that is still unanswered a day after it was made is marked once by a
 refresh: `TransactionDetails.unansweredAtMs` gives when, `delivery` reads `uncertain` from that
@@ -747,7 +747,7 @@ ended one and when the wallet saw no replaced block. The wallet waits in each ca
 
 | `ChainReplaced` | Meaning |
 |---|---|
-| `inputsReplaced` | a send whose inputs a reorganisation took; it goes through once the transaction that made them is mined again, and ends `Expired` with `inputsReorged` after 60 blocks |
+| `inputsReplaced` | a send whose inputs a reorganisation took; it can go through once the transaction that made them is mined again, by `repostTransaction` when the node no longer holds it, and ends `Expired` with `inputsReorged` after 60 blocks |
 | `reopened` | a transaction that was `Confirmed` until its block was replaced; it confirms again when a block of the new chain includes it, and a receive's amount is pending until then |
 | `recent` | an incoming payment still open while the wallet saw a block replaced in the last 60 blocks; it may take a few blocks more |
 
@@ -800,8 +800,11 @@ is `epicbox listener found no challenges, reconnecting`.
 
 `finalizeAndPost(slateJson:)` takes the recipient's answer to a send, or the payer's answer to an
 invoice this wallet issued, and posts the transaction. Finalizing the same answer again returns the
-stored result. `FinalizedTx.posted` is false in an [offline session](#offline-sessions), where
-nothing goes to the node.
+stored result and posts nothing. `FinalizedTx.posted` is false in an
+[offline session](#offline-sessions), where nothing goes to the node, and when a repeated finalize
+finds that the first post failed or that the node dropped the transaction: offer
+`repostTransaction`. It takes the transaction until the chain tip reaches
+`TransactionDetails.postCutoffHeight`, which is null when no limit applies.
 
 ### Splitting and merging outputs
 
@@ -1141,7 +1144,7 @@ for an answer. An app checking contacts on a timer may check only these.
 |---|---|
 | `contactSend(contactId:, amount:, minimumConfirmations:, ...)` | builds a send and queues its S1 sealed in the contact's mailbox |
 | `contactSealSlate(contactId:, txId:)` | seals the last slate of a transaction as text for a file or paste; sends nothing |
-| `contactPostSlate(contactId:, txId:, relayMode:)` | queues the slate of an existing transaction |
+| `contactPostSlate(contactId:, txId:, relayMode:)` | posts the slate of an existing transaction once; true when a mailbox confirmed it |
 | `contactOutbox(contactId:)`, `contactOutboxResend` | the queued messages, and a repeat of one |
 
 `contactSend` checks the contact before it locks anything. It queues the S1 and posts it once when
@@ -1217,15 +1220,16 @@ wallet.mailboxSet(shipped: shipped, added: added, removed: removed); // the app'
 wallet.setDelivery(mode: ContactRelayMode.online);
 ```
 
-`setDelivery(mode:)` is synchronous. `online` starts the loop, or keeps it running. The loop runs
-a tick at once, then every `collectEveryS` seconds of the `epicbox` tuning after the last tick
-ended; the shipped value is 30. A tick claims the contact mailboxes on push sessions, takes what
-arrived and raises an event for it, ends what expired and posts the outbox entries that are due.
-Mail a relay pushes runs a tick at once, or a second after the last tick ended. So do a contacts
-session that attaches, when the loop starts and after each reconnect, a switch of the Epicbox
-relay, and a tick that completed a pairing. A tick that fails is logged, and the next one runs as
-planned. Two ticks never run at once. `setDelivery` fails with `Locked` on a locked wallet and
-with `Unsupported` for `online` when the configuration names no Epicbox relay.
+`setDelivery(mode:)` is synchronous. `online` starts the loop, or keeps it running. The loop runs a
+tick at once, then every `collectEveryS` seconds of the `epicbox` tuning after the last tick ended;
+the shipped value is 30. A tick never posts an outgoing payment again. It claims the contact
+mailboxes on push sessions, takes what arrived and raises an event for it, ends what expired and
+posts the other outbox entries that are due. Mail a relay pushes runs a tick at once, or a second
+after the last tick ended. So do a contacts session that attaches, when the loop starts and after
+each reconnect, a switch of the Epicbox relay, and a tick that completed a pairing. A tick that
+fails is logged, and the next one runs as planned. Two ticks never run at once. `setDelivery` fails
+with `Locked` on a locked wallet and with `Unsupported` for `online` when the configuration names no
+Epicbox relay.
 
 The app calls `setDelivery` again when what the loop may do changes:
 
@@ -1234,8 +1238,9 @@ The app calls `setDelivery` again when what the loop may do changes:
 | the device has no network, or the app keeps it off the network | `setDelivery(mode: ContactRelayMode.offline)` |
 | the network is back | `setDelivery(mode: ContactRelayMode.online)` |
 
-`offline` ends the loop and lets go of the contacts' push sessions. What is queued
-waits until the loop runs `online` again.
+`offline` ends the loop and lets go of the contacts' push sessions. What is queued waits until the
+loop runs `online` again, except an outgoing payment, which waits for `contactOutboxResend`,
+`contactPostSlate` or `epic1PostNext`.
 
 `deliveryWake(open:)` runs one tick now, after any tick under way, in the mode `setDelivery` set,
 or `online` when none was set. Use it with `open: false` for a pull to refresh. Pass `open: true`
@@ -1397,7 +1402,7 @@ describes the address and the link.
 | Payee | `epic1Restore(relayMode:)` | after a restore from the phrase, reads the delivery mailbox of each account's address once, on each mailbox of the list, and names those it could not read |
 | Payer | `epic1LinkRead(link:)` | shows the payee, amount, message and the host of an `http` or `tor` entry; stores nothing |
 | Payer | `epic1Pay(link:, amount:, message:, minimumConfirmations:, mailboxes:, ..., requireProof:)` | pays the link, at its amount and with its message unless the call gives others |
-| Payer | `epic1PostNext(slateId:, relayMode:)` | posts a stored payment that was not delivered to its next route, once; nothing else posts it again |
+| Payer | `epic1PostNext(slateId:, relayMode:)` | posts a stored payment that was not delivered to its next route, or to the last one again when none is left, once; nothing else posts it again |
 | Payer | `epic1Proof(txId:)` | the payment proof of a payment, as the text of a proof file, or null |
 | Anyone | `epic1ProofVerify(proof:, onChain:)` | checks a proof file's text, and with `onChain` asks the node for its kernel |
 | Both | `mailboxSet`, `mailboxList`, `mailboxAdd`, `mailboxRemove`, `mailboxProbe` | the [mailbox list](#the-mailbox-list) |
@@ -1415,25 +1420,26 @@ list of another network.
 
 The payer reads the link first and shows the user the amount, the payee (`Epic1LinkRead.address`)
 and, for a link with an `http` or `tor` entry, its host (`httpHost`). The user confirms, and
-`epic1Pay` pays. A null `message` pays the link's message; an empty one, or spaces only, pays
-none. `Epic1LinkRead.ignoredMailboxes` counts the `mailbox=` entries of the link, which LEPIC
-never uses. A payment to a link with `http` or `tor` entries goes to
-the first entry. A post that was not sent or was refused goes to the next entry at once. A post sent
-and not answered stays on its entry and is posted again later. A payment to a link without entries goes to the payee's delivery mailbox on each mailbox of the
-list, or only on those `mailboxes` names when it names any. When the list keeps none of the
-shipped mailboxes and `mailboxes` is empty, `epic1Pay` fails with `NoSharedMailbox` before
-anything is stored: nothing says the payee reads the user's mailboxes. Ask the user for the
-payee's mailbox and pay again with it in `mailboxes`. `Epic1Paid.attempts` lists the posts, `posted` the route, from
-0, the payment was posted on, and `uncertain` the first route that may hold the payment though its
-post failed: show that the payment may still arrive and do not offer to pay again. When `posted` is
-null the payment is stored and was not delivered: offer `epic1PostNext`, which posts this same
-payment again, and never a second `epic1Pay`. An
-attempt a mailbox refused has a `refusal`: its `reason` in the mailbox's words, `retryAfterSecs`
-when it named a wait, and `retryable`, false when the mailbox will not take the payment later. A
-wallet locked during the call can make it fail with `Cancelled` though the payment is stored: read
-the transactions again before offering to pay. A second payment
-to a link is made while the first waits. The delivery loop reads the payment's answer on the relays
-the payment went to and on those of the list, and finalizes it. `epic1LinkRead` fails with `NotAnEpic1Link`, `Epic1WrongNetwork` or
+`epic1Pay` pays. A null `message` pays the link's message; an empty one, or spaces only, pays none.
+`Epic1LinkRead.ignoredMailboxes` counts the `mailbox=` entries of the link, which LEPIC never uses.
+A payment to a link with `http` or `tor` entries goes to the first entry. A post that was not sent
+or was refused goes to the next entry at once. A post sent and not answered does not go to the next
+entry by itself: `epic1PostNext` posts the payment to the next entry when the user asks, or to the
+last one again when none is left. A payment to a link without entries goes to the payee's delivery
+mailbox on each mailbox of the list, or only on those `mailboxes` names when it names any. When the
+list keeps none of the shipped mailboxes and `mailboxes` is empty, `epic1Pay` fails with
+`NoSharedMailbox` before anything is stored: nothing says the payee reads the user's mailboxes. Ask
+the user for the payee's mailbox and pay again with it in `mailboxes`. `Epic1Paid.attempts` lists
+the posts, `posted` the route, from 0, the payment was posted on, and `uncertain` the first route
+that may hold the payment though its post failed: show that the payment may still arrive and do not
+offer to pay again. When `posted` is null the payment is stored and no route confirmed it: offer
+`epic1PostNext`, which posts this same payment again, and never a second `epic1Pay`. An attempt a
+mailbox refused has a `refusal`: its `reason` in the mailbox's words, `retryAfterSecs` when it named
+a wait, and `retryable`, false when the mailbox will not take the payment later. A wallet locked
+during the call can make it fail with `Cancelled` though the payment is stored: read the
+transactions again before offering to pay. A second payment to a link is made while the first waits.
+The delivery loop reads the payment's answer on the relays the payment went to and on those of the
+list, and finalizes it. `epic1LinkRead` fails with `NotAnEpic1Link`, `Epic1WrongNetwork` or
 `Epic1CannotPay` for a link that names no relay this wallet can use.
 
 The payee answers each payment on the relay it read the payment from, during a tick of the delivery
@@ -1728,7 +1734,7 @@ locked, and `txId` is set.
 | 6 | `notEnoughFunds` | the spendable balance is below the amount and fee |
 | 7 | `invalidSlate` | the slate is malformed or not valid for this call |
 | 12 | `paymentExpired` | the slate's time to live passed. A call that makes or answers a payment stored nothing new. From `repostTransaction`, or from finalizing again, the payment is already signed and may still be mined: do not offer to pay again. Its inputs stay locked until it is mined or `recoverTransaction` takes them back |
-| 18 | `notPosted` | the transaction is finalized and stored, but the node did not accept it; `repostTransaction` |
+| 18 | `notPosted` | the transaction is finalized and stored, but the node did not accept it or did not answer, and then may hold it; `repostTransaction` |
 | 23 | `changedDuringCancel` | another operation changed the transaction during the cancel; nothing was cancelled |
 | 24 | `onChain` | the node holds the kernel; the transaction cannot be cancelled or recovered |
 | 27 | `inPool` | the node's pool holds the transaction; refresh later |
