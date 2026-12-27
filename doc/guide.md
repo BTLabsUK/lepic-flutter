@@ -644,9 +644,10 @@ signed cancel plainly.
 send, a finalized send whose push the node did not refuse, the payment of an invoice this wallet
 signed, and both entries of a send to the wallet itself. Only `recoverTransaction` ends it; it costs
 a fee, so say so before the user taps Cancel. `recoverable` says whether `recoverTransaction` takes
-it now: its inputs are all held for it and pay the fee, and no recovery of it is confirming. For a
-send to the wallet itself either entry may be given; the outgoing one is spent back. A send another
-wallet on the phrase killed has `cancelledReason` `spentElsewhere`.
+it now: its inputs are all held for it and pay the fee, and no recovery of it is open, or the open
+one is `uncertain`, which the call pushes again. For a send to the wallet itself either entry may be
+given; the outgoing one is spent back. A send another wallet on the phrase killed has
+`cancelledReason` `spentElsewhere`.
 
 With Epicbox 3.1.0 a wallet can also tell the relay to cancel a transaction, so the other wallet
 drops it too. `TransactionDetails.relayCancellable` is true when the transaction has a relay

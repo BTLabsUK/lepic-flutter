@@ -2522,10 +2522,14 @@ void main() {
     expect(received.direction, TxDirection.incoming);
     expect(sent.recoveryOf, s1.txId);
     expect(received.recoveryOf, s1.txId);
-    await expectLater(
-      alice.recoverTransaction(txId: s1.txId),
-      throwsWalletError(WalletErrorKind.recoveryOpen),
-    );
+
+    // A second call pushes the same recovery again and builds no other.
+    final again = await alice.recoverTransaction(txId: s1.txId);
+    expect(again.outcome, RecoverOutcome.recovering);
+    expect(again.transaction.recovery!.sentTxId, recovery.sentTxId);
+    expect(again.transaction.recovery!.receivedTxId, recovery.receivedTxId);
+    expect(again.transaction.recovery!.state, RecoveryState.posted);
+    expect(chain.pushedCount(), 3);
 
     // The send counts nowhere while its recovery waits for its confirmations.
     final made = BigInt.from(10 * epic) - recovery.fee!;
