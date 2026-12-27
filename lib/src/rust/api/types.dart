@@ -1868,7 +1868,7 @@ class InboxReport {
   /// Payments signed and answered.
   final int received;
 
-  /// Answers to our sends that were finalized and posted.
+  /// Answers to our sends that were finalized and stored; the node may not have taken them.
   final int finalized;
 
   /// Messages already handled before.
@@ -4439,9 +4439,9 @@ class TransactionDetails {
   /// For a received payment this wallet answered and that is not confirmed: when its sender
   /// reported that it cancelled the payment (`PaymentCancelled`). Kept after the payment
   /// ended here; cleared once the chain confirms it. Advisory: nothing was released on the
-  /// report; a cancel here still runs its own checks. Also, for the payment of an invoice:
-  /// when its issuer cancelled the invoice on the Epicbox relay, which cancelled the payment
-  /// here too. `None` for every other transaction.
+  /// report; a cancel here still runs its own checks. An older version also set it for the
+  /// payment of an invoice its issuer cancelled on the Epicbox relay; such a report sets
+  /// nothing now. `None` for every other transaction.
   final PlatformInt64? senderReportedCancelledAtMs;
 
   /// For a send this wallet made: when its receiver refused it unanswered, as a wallet set to
@@ -5205,8 +5205,9 @@ enum WalletEventKind {
   invoiceDeclined,
 
   /// The issuer withdrew an invoice: `slate_id` is set. A waiting one was deleted. For one
-  /// this wallet already paid, `tx_id` names the payment: offer the user
-  /// `cancel_transaction`; nothing was cancelled.
+  /// this wallet already paid, `tx_id` names the payment: nothing was cancelled, and the
+  /// issuer can still post it. `recover_transaction` ends it for a fee; `cancel_transaction`
+  /// is refused.
   invoiceWithdrawn,
 
   /// A split or consolidation was stored and finalized: `tx_id` names its outgoing

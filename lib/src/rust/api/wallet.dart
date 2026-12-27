@@ -1901,9 +1901,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// until it confirms. It shows as two transactions over transport `self`, a send holding
   /// the outputs after the first and a receive holding the first; the fee is that of
   /// [`EpicWallet::estimate_send_to_self`] at the same tip. With `Named` it locks nothing
-  /// else: use it to make a cancelled payment final, since the other wallet may still hold a
-  /// signed copy that spends its inputs, for example the issuer of an invoice that was paid,
-  /// until they are spent elsewhere.
+  /// else. It cannot spend the inputs of an open payment: `recover_transaction` ends one the
+  /// other wallet may still post, such as a paid invoice.
   ///
   /// Fails, storing nothing, with `InvalidArgument` when the outputs, the remainder of
   /// `Amounts` included, are not 1 to 10, an amount is 0, `Smallest` comes with `Count`,
@@ -1914,8 +1913,9 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// outputs to merge; with `NotEnoughFunds` when the inputs cannot pay the fee, the amounts
   /// and one base unit into each other output; and otherwise as
   /// [`EpicWallet::estimate_fee`]. Fails with `NotPosted` when it was stored but the node
-  /// did not take it: [`EpicWallet::repost_transaction`] pushes it again, nothing else does,
-  /// and [`EpicWallet::cancel_transaction`] gives it up.
+  /// did not take it or did not answer: [`EpicWallet::repost_transaction`] pushes it again,
+  /// nothing else does. [`EpicWallet::cancel_transaction`] gives it up when the node refused
+  /// it, else [`EpicWallet::recover_transaction`] does.
   Future<SelfSentTx> sendToSelf({
     required SelfSendRequest request,
     required BigInt minimumConfirmations,
