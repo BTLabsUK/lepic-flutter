@@ -1087,6 +1087,15 @@ abstract class EpicWallet implements RustOpaqueInterface {
     pin: pin,
   );
 
+  /// The stored answer for the slate `slate_id`, as [`EpicWallet::in_person_pay`] or
+  /// [`EpicWallet::in_person_receive`] returned it, to show again after a restart. Posts and
+  /// changes nothing.
+  ///
+  /// Fails with `InPersonNotFound` when no answer is stored for the slate, and as
+  /// [`EpicWallet::in_person_post`] does once the transaction was cancelled, ended, spent back
+  /// or is a payment past its cutoff.
+  Future<InPersonReply> inPersonAnswer({required String slateId});
+
   /// The code this wallet showed for the slate `slate_id`, with the answers taken for it and
   /// their check codes. Reads only the store.
   ///
@@ -1551,8 +1560,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
 
   /// [`EpicWallet::pay_invoice_slate`] for the I1 file at `path`. The I2 is also written to
   /// `<path>.response`, as `epic-wallet` names it. Fails with `TransportFailed` when the file
-  /// cannot be read, or when the response cannot be written; the payment is stored then and
-  /// `cancel_transaction` gives it up.
+  /// cannot be read, or when the response cannot be written; the payment is stored and
+  /// signed then: write its answer again, or give it up with `recover_transaction`.
   Future<PaidInvoiceSlate> payInvoiceFile({
     required String path,
     required BigInt amount,
@@ -1625,8 +1634,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// Recovers send `tx_id` once `TransactionDetails.recoverable` says it can: builds a send to
   /// this wallet that spends the send's own inputs and pushes it, so the send can never be mined
   /// and its coins come back. Returns how it ended and the send's details, whose `recovery` the
-  /// push left `Posted`, `Uncertain` (the node did not take it, or does not
-  /// hold it any more: call this again to push the same one) or `Failed` with its `error`
+  /// push left `Posted`, `Uncertain` (the node did not confirm that it took it, or
+  /// does not hold it any more: call this again to push the same one) or `Failed` with its `error`
   /// when the node refused it. When another wallet on the phrase spent an input of the send,
   /// nothing is pushed: the outcome is `SpentElsewhere` and the send is `Cancelled`. The
   /// recovery's two entries are ordinary self-send transactions. The send is `Cancelled` once the
@@ -1672,8 +1681,9 @@ abstract class EpicWallet implements RustOpaqueInterface {
 
   /// Asks the Epicbox relay to cancel transaction `tx_id`, as one of its parties, once
   /// `TransactionDetails.relay_cancellable` says it can: the relay refuses further slates of
-  /// it and tells the other party, whose wallet cancels it too. Nothing changes in this
-  /// wallet: call `cancel_transaction` to cancel it here as well, after any outcome.
+  /// it and tells the other party, whose wallet may keep it: LEPIC changes nothing on such a
+  /// notice. Nothing changes in this wallet: call `cancel_transaction` to cancel it here as
+  /// well, after any outcome, or `recover_transaction` for one that `needs_spend_back`.
   ///
   /// Returns `NoRelayId` for a transaction never filed on the relay under an id, and
   /// `Unsupported` when the relay cannot cancel transactions. Fails with `Unsupported` when

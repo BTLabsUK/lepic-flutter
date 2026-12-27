@@ -185,8 +185,9 @@ class HttpSentTx {
   final BigInt amount;
   final BigInt fee;
 
-  /// The node accepted the transaction. When false it is finalized and stored but the node
-  /// refused it: post it again with `repost_transaction`.
+  /// The node accepted the transaction. When false it is finalized and stored, but the node
+  /// refused it or did not answer, and then may hold it: post it again with
+  /// `repost_transaction`.
   final bool posted;
 
   /// How the S1 went out.

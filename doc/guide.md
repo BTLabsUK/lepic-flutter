@@ -545,11 +545,14 @@ restarting the app does not reset it.
 | `homeRelayUnreachable`, `outboxDelivered`, `outboxStuck` | delivery to contact mailboxes |
 | `deliveryChanged` | the post of a payment's slate changed ([Transaction details](#transaction-details)) |
 | `inPersonAnswer` | an answer to an in-person code was taken |
-| `unknownSlate`, `sealedUnopenable` | advisory events |
+| `unknownSlate`, `unknownSlateRefused`, `sealedUnopenable` | advisory events |
 
 The doc comment of each kind in `lib/src/rust/api/types.dart` lists the fields it sets.
 
-Advisory events (`unknownSlate`, `sealedUnopenable`) report messages that nothing has verified:
+`unknownSlate` is an answer kept on the mailbox for up to a day for another install of this wallet;
+`unknownSlateRefused` is one removed because too many others wait: the sender must send it again.
+
+Advisory events (`unknownSlate`, `unknownSlateRefused`, `sealedUnopenable`) report messages that nothing has verified:
 anyone who knows the wallet's address can cause them. Show them as information and never act on
 them or show their sender as trusted.
 
@@ -626,7 +629,7 @@ stored as sent:
 |---|---|
 | `sendEpicbox` fails with `TransportFailed`, or `TransactionDetails.undelivered` is set | `resendEpicbox(txId:)` |
 | `sendHttp` or `sendTor` fails with `TransportFailed` | `resendHttp(txId:, url:, allowPlainHttp:)` or `resendTor(txId:, onion:)`, to any address |
-| the answer was received but the node refused the transaction (`NotPosted`, or `posted` false) | `repostTransaction(txId:)` |
+| the answer was received but the node refused the transaction or did not answer (`NotPosted`, or `posted` false) | `repostTransaction(txId:)` |
 | the send should not go ahead | `cancelTransaction(txId:)` |
 
 `cancelTransaction` returns a `CancelOutcome`: `cancelled` (its inputs are spendable again),
@@ -649,8 +652,8 @@ one is `uncertain`, which the call pushes again. For a send to the wallet itself
 given; the outgoing one is spent back. A send another wallet on the phrase killed has
 `cancelledReason` `spentElsewhere`.
 
-With Epicbox 3.1.0 a wallet can also tell the relay to cancel a transaction, so the other wallet
-drops it too. `TransactionDetails.relayCancellable` is true when the transaction has a relay
+With Epicbox 3.1.0 a wallet can also tell the relay to cancel a transaction: the relay
+refuses further slates of it and tells the other wallet, which may keep it. `TransactionDetails.relayCancellable` is true when the transaction has a relay
 transaction id and is not finalized or posted. `relayCancelTransaction(txId:)` asks the relay and
 returns a `RelayCancelOutcome`: `cancelled`, `notFoundOrNotParticipant` (the relay does not say
 which), `noRelayId`, or `unsupported` (a relay before 3.1.0). It does not cancel locally: call
@@ -711,7 +714,8 @@ address: a link's payment or an epic1 file opened here. Its `transport` is the s
 other receive, so this is the field that tells it apart.
 
 `TransactionDetails.delivery` (`DeliveryView`) is set once the wallet posted the payment's slate to
-a route of an epic1 link or to a contact's mailbox. Its `state` is `queued`, `sent`, `uncertain`
+a route of an epic1 link or to a contact's mailbox, and for a payment received over stock Epicbox
+once its reply was given up (`failed`) or a repeated request was answered after that (`sent`). Its `state` is `queued`, `sent`, `uncertain`
 (the post went unanswered and may have arrived; an outgoing payment is posted again only by a call)
 or `failed` (no route took it, or its time or cutoff ran out); `updatedAtMs` and `error` go with it.
 Each change raises one `deliveryChanged` event with `slateId`, `relay` and `deliveryState`.
@@ -763,7 +767,7 @@ reorder or hide text, and cuts it to 256 characters.
 the user agreed that the slate travels unencrypted, or the call fails with `PlainHttpNotAllowed`.
 Over Tor, see [Listeners and Tor](#listeners-and-tor).
 
-`HttpSentTx` has `posted` (false when the node refused the transaction) and `format`.
+`HttpSentTx` has `posted` (false when the node refused the transaction or did not answer) and `format`.
 
 ### Receiving
 
@@ -855,7 +859,7 @@ retries with backoff. Without a relay in the configuration the stream fails with
 | `connected`, `disconnected` | the relay connection |
 | `paused` | the network is paused ([Background and network changes](#background-and-network-changes)); no `disconnected` comes with it |
 | `received`, `repeated` | a payment was signed and answered, or came again and was answered with the stored reply |
-| `finalized` | an answer to one of this wallet's sends was finalized and posted |
+| `finalized` | an answer to one of this wallet's sends was finalized and stored; the node may not have taken it |
 | `error`, `stopped` | the listener failed (`stopped` follows) or ended |
 
 ### Push sessions
@@ -1152,8 +1156,8 @@ for an answer. An app checking contacts on a timer may check only these.
 `contactSend` checks the contact before it locks anything. It queues the S1 and posts it once when
 the mode allows. A payment not delivered in that call is not posted again until the user asks:
 `contactOutboxResend` posts its outbox entry, and `contactPostSlate` a payment without one. The
-[delivery loop](#delivery) takes the contact's answer, finalizes and posts the payment and raises
-`contactPaymentFinalized`. A contact that never answers leaves the payment `Sent`:
+[delivery loop](#delivery) takes the contact's answer, finalizes the payment, tries to post it and
+raises `contactPaymentFinalized`, also when the node did not take it. A contact that never answers leaves the payment `Sent`:
 `cancelTransaction` gives it up. An outgoing payment not delivered raises `outboxStuck` at once,
 any other outbox entry after a day of retries; `contactOutboxResend` posts it again.
 
@@ -1301,7 +1305,9 @@ mailbox is a loopback or unspecified host fails with `InvalidSlate`.
 
 `InPersonRead.mailbox` is an `InPersonHost` (`host`, `port`, `inRelayList`, `localNetwork`) and is
 null when the answer goes back by scan. `inPersonPost` posts to that mailbox from a key made for
-that slate, goes through Tor when Epicbox over Tor is on, and is safe to repeat. It fails with
+that slate, goes through Tor when Epicbox over Tor is on, and is safe to repeat.
+`inPersonAnswer(slateId:)` returns the stored answer again to show it once more, and posts and changes
+nothing. `inPersonPost` fails with
 `InPersonNotFound`, `InPersonNoMailbox` (no mailbox and no direct route), `ContactsOffline` and
 `TransportFailed` (the mailbox post failed and the code names no direct route).
 

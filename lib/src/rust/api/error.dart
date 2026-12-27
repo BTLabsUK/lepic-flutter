@@ -116,7 +116,9 @@ enum WalletErrorKind {
   /// while it is being deleted.
   walletBusy,
 
-  /// The slate's time to live passed. Nothing was signed or posted.
+  /// The payment's time limit passed, and nothing was posted by this call. A call that makes or
+  /// answers a payment stored nothing new; one finalized before is still signed, may still be
+  /// mined and keeps its inputs locked.
   paymentExpired,
   io,
   other,
@@ -174,8 +176,8 @@ enum WalletErrorKind {
   /// The invoice asks for another amount than the one the user typed. Nothing was paid.
   amountMismatch,
 
-  /// The invoice or its payment is stored, but the relay did not take it. Cancel it with
-  /// `cancel_transaction`.
+  /// The invoice or its payment is stored, but was not delivered. Send it again, or end an
+  /// invoice with `cancel_transaction` and a payment with `recover_transaction`.
   notDelivered,
 
   /// The wallet database was damaged. LEPIC renamed it, with its log files, to

@@ -2260,7 +2260,7 @@ enum ListenerEventKind {
   /// Nothing changed; it is not a second payment.
   repeated,
 
-  /// Finalized and posted one of our sends.
+  /// Finalized and stored one of our sends; the node may not have taken it.
   finalized,
 
   /// The listener failed; `message` says why. `Stopped` follows.
@@ -4994,11 +4994,11 @@ class WalletEvent {
   /// Hex of the kernel excess, for `InvoicePosted` and `PaymentPosted`.
   final String? kernelExcess;
 
-  /// The Epicbox address a message came from, for `UnknownSlate`; for `PaymentRefused`, the
-  /// sender's key as the transport names it.
+  /// The Epicbox address a message came from, for the `UnknownSlate` kinds; for
+  /// `PaymentRefused`, the sender's key as the transport names it.
   final String? sender;
 
-  /// The slate's stage, `S2` or `I2`, for `UnknownSlate`.
+  /// The slate's stage, `S2` or `I2`, for the `UnknownSlate` kinds.
   final String? slateStage;
 
   /// The contact or pairing a contact event is about.
@@ -5221,10 +5221,14 @@ enum WalletEventKind {
   /// have made that send or issued that invoice. The answer is left on the relay and
   /// requeued for that install for up to a day, so tell the user to open it there to finish
   /// the payment. Nothing changed here. Raised once per answer; treat a repeat for the same
-  /// `slate_id` as one. Nothing
-  /// verifies `slate_id` or `sender`: anyone who knows the payments address can raise this
-  /// with any id. Only inform the user; never act on it or show the sender as trusted.
+  /// `slate_id` as one. Nothing verifies `slate_id` or `sender`: anyone who knows the payments
+  /// address can raise this with any id. Only inform the user; never act on it or show the
+  /// sender as trusted.
   unknownSlate,
+
+  /// As `UnknownSlate`, but the answer was refused and is not kept for the other install, as
+  /// too many others wait: its sender must send it again once the others are settled.
+  unknownSlateRefused,
 
   /// A received payment that waited for its sender can never complete and was ended as a
   /// cancel ends it: `tx_id` and `slate_id` are set, after the `Transaction` event that
@@ -5359,8 +5363,9 @@ enum WalletEventKind {
   /// The post of a payment's slate changed: `slate_id`, `relay` and `delivery_state` are set.
   /// It went `Uncertain` (unanswered: it may have arrived), `Failed` (no route
   /// took it, or its time or cutoff ran out), or from `Uncertain` to `Sent` (the same route
-  /// took it later). An outgoing payment changes only while a call posts it. Raised once per
-  /// change.
+  /// took it later). An outgoing payment changes only while a call posts it. A payment
+  /// received over Epicbox goes `Failed` when this wallet's answer could not be delivered,
+  /// and `Sent` when the sender sent it again and was answered. Raised once per change.
   deliveryChanged,
 
   /// A new payment nobody asked for was refused at an open receipt cap, the sender's or the
