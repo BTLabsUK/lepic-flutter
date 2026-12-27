@@ -739,7 +739,7 @@ For an `Expired` transaction, `expiredReason` says why the wallet ended it:
 |---|---|
 | `rejectedByNode` | only on a record already stored as expired: a send that ended after the node's pool refused its every push; its inputs are spendable again, and it becomes `Confirmed` if another node mines it. A signed send does not end at its cutoff: it keeps its inputs until it is mined, recovered, or cancelled where the wallet allows it |
 | `noAnswer` | the answer to a payment or invoice this wallet started never came before its cutoff; no kernel of it can be mined |
-| `notMined` | a payment received or an invoice this wallet issued was answered but not mined before its cutoff; its kernel may still be mined |
+| `notMined` | a payment received, an invoice this wallet issued or a payment this wallet signed was answered but not mined before its cutoff; its kernel may still be mined. A payment this wallet signed ends here only in a record an earlier version stored as expired |
 | `orphaned` | a block reward whose block a reorganisation replaced after it was confirmed; its output counts in no balance, and it becomes `Confirmed` again if the chain returns to that block |
 | `inputsReorged` | a send whose inputs a reorganisation took, still gone 60 blocks after the wallet first saw them gone; its coins went back to the transactions that made them and count as unconfirmed until those are mined again |
 
@@ -1825,7 +1825,7 @@ locked, and `txId` is set.
 | 122 | `mailboxListFull` | the mailbox list holds 16 |
 | 123 | `lastMailbox` | the last mailbox of the list cannot be removed |
 | 125 | `earlierEpic1Address` | the text is an epic1 address or link of LEPIC 0.5 or earlier, which this version cannot read; nothing was stored. `mailbox` names the link's mailbox when it has one. Ask for the payee's Epicbox address or an epic1 address or link from an updated wallet |
-| 126 | `inputsReorged` | a reorganisation took inputs of the send; it stays open and the wallet posts it again once they are back on chain. Not another wallet's spend |
+| 126 | `inputsReorged` | a reorganisation took inputs of the send; it stays open and `repostTransaction` posts it once they are back on chain; the wallet does not post it by itself. Not another wallet's spend |
 
 ### Sign-in errors
 
