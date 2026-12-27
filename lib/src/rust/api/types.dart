@@ -62,9 +62,9 @@ enum ChainCheck {
 /// How a reorganisation touched an open transaction, from `TransactionDetails.chain_replaced`.
 /// Values are only added, at the end.
 enum ChainReplaced {
-  /// A send whose inputs a reorganisation took. It goes through once the transaction that
-  /// made them is mined again, and ends `Expired` with `InputsReorged` if that takes more
-  /// than 60 blocks.
+  /// A send whose inputs a reorganisation took. It can be mined once the transaction that
+  /// made them is mined again; if the node dropped it, `repost_transaction` posts it then. It
+  /// ends `Expired` with `InputsReorged` if that takes more than 60 blocks.
   inputsReplaced,
 
   /// A transaction that was `Confirmed` until a reorganisation replaced its block. It
@@ -460,13 +460,17 @@ class ContactView {
 
 /// Where the post of a payment's slate stands.
 enum DeliveryState {
-  /// Waiting to be posted.
+  /// Stored, and not posted yet. The wallet posts an outgoing payment only in the call that
+  /// made it: one still `Queued` after that call, as when the app was closed during it, goes
+  /// out with `EpicWallet::contact_outbox_resend`, or `EpicWallet::epic1_post_next` for a
+  /// payment to an epic1 link.
   queued,
 
   /// A route took it.
   sent,
 
-  /// The post went unanswered and is posted again on the same route; it may have arrived.
+  /// The post went unanswered; it may have arrived. An outgoing payment is not posted again
+  /// by the wallet: the calls named at `Queued` post it.
   /// For a send over stock Epicbox, the receiver has not answered for a day
   /// (`TransactionDetails.unanswered_at_ms`); nothing is posted again.
   uncertain,
@@ -710,7 +714,8 @@ enum Epic1NotReadReason {
   slotsLeftOut,
 }
 
-/// A payment made to an epic1 link, from `EpicWallet::epic1_pay`.
+/// A payment made to an epic1 link, from `EpicWallet::epic1_pay` or
+/// `EpicWallet::epic1_post_next`.
 class Epic1Paid {
   final int txId;
   final String slateId;
@@ -724,7 +729,8 @@ class Epic1Paid {
   final int? posted;
 
   /// The first route, from 0, that may hold the payment though its post failed. Show that
-  /// the payment may still arrive and do not offer to pay again.
+  /// the payment may still arrive and do not offer to pay again;
+  /// `EpicWallet::epic1_post_next` posts the same payment.
   final int? uncertain;
 
   /// How the payment is written: always `Native`, a sealed `lepic.v1` slate.
@@ -1120,14 +1126,15 @@ class FeeEstimate {
           slateLimit == other.slateLimit;
 }
 
-/// A send or issued invoice that was finalized and, unless the session is offline, accepted by
-/// the node.
+/// A send or issued invoice that was finalized.
 class FinalizedTx {
   final int txId;
   final String slateId;
 
-  /// `false` in an offline session: the transaction is stored `finalized` and nothing went to
-  /// the node. `EpicWallet::finished_payment` gives its final slate to post elsewhere.
+  /// The node has the transaction. `false` while it is stored `finalized`: in an offline
+  /// session, and for an answer finalized before whose post failed. Also `false` for an answer
+  /// finalized before whose transaction the node dropped. `EpicWallet::repost_transaction`
+  /// posts it; `EpicWallet::finished_payment` gives its final slate to post elsewhere.
   final bool posted;
 
   const FinalizedTx({
@@ -2422,8 +2429,8 @@ class MailboxRefusal {
   /// The wait the mailbox asked for before the next post, in seconds.
   final BigInt? retryAfterSecs;
 
-  /// The refusal passes and the wallet posts again after the wait. Any other refusal is final
-  /// at this mailbox.
+  /// The refusal passes: a post after the wait can succeed. Any other refusal is final at
+  /// this mailbox.
   final bool retryable;
 
   const MailboxRefusal({
@@ -2563,18 +2570,22 @@ enum NodePostAnswer {
   /// elsewhere.
   spentInputs,
 
-  /// The pool is full; a refresh pushes the transaction again.
+  /// The pool is full.
   overCapacity,
 
-  /// The node could not read its own chain; a refresh pushes the transaction again.
+  /// The node could not read its own chain.
   chainUnread,
 
   /// The pool refused the transaction.
   refused,
 
   /// No answer from the node itself: a connection, a timeout, a proxy, a Dandelion refusal
-  /// or a text the wallet does not know. A refresh pushes the transaction again.
+  /// or a text the wallet does not know. The node may have the transaction.
   unreachable,
+
+  /// The transaction was posted, and a refresh found it neither in the node's pool nor on
+  /// chain. `EpicWallet::repost_transaction` posts it again.
+  dropped,
 }
 
 /// What the node did with a push of a transaction.
@@ -2594,10 +2605,6 @@ class NodePostView {
   final String? lastError;
   final PlatformInt64 lastAttemptAtMs;
 
-  /// The height from which a refresh pushes the transaction again, while it is `Finalized`
-  /// or `Posted`; `None` in any other state.
-  final BigInt? nextAttemptHeight;
-
   /// The node accepted one of the pushes.
   final bool acceptedOnce;
 
@@ -2607,7 +2614,6 @@ class NodePostView {
     required this.answer,
     this.lastError,
     required this.lastAttemptAtMs,
-    this.nextAttemptHeight,
     required this.acceptedOnce,
   });
 
@@ -2618,7 +2624,6 @@ class NodePostView {
       answer.hashCode ^
       lastError.hashCode ^
       lastAttemptAtMs.hashCode ^
-      nextAttemptHeight.hashCode ^
       acceptedOnce.hashCode;
 
   @override
@@ -2631,7 +2636,6 @@ class NodePostView {
           answer == other.answer &&
           lastError == other.lastError &&
           lastAttemptAtMs == other.lastAttemptAtMs &&
-          nextAttemptHeight == other.nextAttemptHeight &&
           acceptedOnce == other.acceptedOnce;
 }
 
@@ -2814,7 +2818,8 @@ enum OutboxState {
   queued,
   delivered,
 
-  /// Undelivered for a day; retrying stopped. Offer "Send again".
+  /// Undelivered, and not tried again: a payment at once, any other message after a day.
+  /// Offer "Send again".
   stuck,
 }
 
@@ -3434,7 +3439,8 @@ class RecoverResult {
 
 /// Where a recovery stands. Values are only added, at the end.
 enum RecoveryState {
-  /// Stored, and no push has reached the node yet. A refresh pushes it again.
+  /// Stored, and the node does not hold it: no push reached it, or it dropped the transaction.
+  /// `EpicWallet::recover_transaction` pushes it again.
   uncertain,
 
   /// The node took it; its kernel is not on chain yet.
@@ -4381,6 +4387,11 @@ class TransactionDetails {
   /// The height from which the slate may no longer be completed. `None` when it sets none.
   final BigInt? ttlCutoffHeight;
 
+  /// For a `Finalized` or `Posted` transaction this wallet posts, the height from which
+  /// `EpicWallet::repost_transaction` no longer posts it: for a send the earlier of its slate's
+  /// cutoff and the wallet's own limit. `None` in any other state and when no limit applies.
+  final BigInt? postCutoffHeight;
+
   /// A send waiting for its answer whose slate no delivery attempt got to the other party
   /// yet: every attempt failed, or none finished, as when the app was killed before the
   /// first. Show it as not delivered and offer
@@ -4489,7 +4500,8 @@ class TransactionDetails {
   /// Whether `EpicWallet::recover_transaction` takes the transaction by what the wallet
   /// stores: a send that is finalized, posted, cancelled or expired, or a signed invoice
   /// payment, with no open recovery,
-  /// whose inputs are all held for it and pay the recovery's fee. The node may still refuse
+  /// whose inputs are all held for it and pay the recovery's fee; or one whose open recovery
+  /// is `Uncertain`, which the call posts again. The node may still refuse
   /// it: the call then fails with `InPool` or `OnChain`. A send pushed to the node, which
   /// `EpicWallet::cancel_transaction` refuses with `NeedsSpendBack`, ends only this way.
   final bool recoverable;
@@ -4535,6 +4547,7 @@ class TransactionDetails {
     this.counterparty,
     this.receiveListing,
     this.ttlCutoffHeight,
+    this.postCutoffHeight,
     required this.undelivered,
     required this.messages,
     required this.flow,
@@ -4580,6 +4593,7 @@ class TransactionDetails {
       counterparty.hashCode ^
       receiveListing.hashCode ^
       ttlCutoffHeight.hashCode ^
+      postCutoffHeight.hashCode ^
       undelivered.hashCode ^
       messages.hashCode ^
       flow.hashCode ^
@@ -4627,6 +4641,7 @@ class TransactionDetails {
           counterparty == other.counterparty &&
           receiveListing == other.receiveListing &&
           ttlCutoffHeight == other.ttlCutoffHeight &&
+          postCutoffHeight == other.postCutoffHeight &&
           undelivered == other.undelivered &&
           messages == other.messages &&
           flow == other.flow &&
@@ -5275,8 +5290,8 @@ enum WalletEventKind {
   /// A message reached the contact's relay: `contact_id` and `slate_id` are set.
   outboxDelivered,
 
-  /// A message could not be delivered for a day and stopped retrying: `contact_id` and
-  /// `slate_id` are set. Offer "Send again".
+  /// A message could not be delivered and is not tried again, a payment at once, any other
+  /// message after a day: `contact_id` and `slate_id` are set. Offer "Send again".
   outboxStuck,
 
   /// The contact answered a payment this wallet sent through its mailbox and the payment
@@ -5302,9 +5317,9 @@ enum WalletEventKind {
   paymentCancelled,
 
   /// The node did not take a finalized transaction: `tx_id`, `slate_id` and `message` (why)
-  /// are set. The transaction stays finalized, its inputs locked. While the session is
-  /// online, the wallet's refresh pushes it again until it is mined or its cutoff passes;
-  /// `EpicWallet::repost_transaction` pushes it at once. Past its cutoff a payment stays
+  /// are set. The transaction stays finalized, its inputs locked, and only
+  /// `EpicWallet::repost_transaction` pushes it again. Also raised when a refresh finds that
+  /// the node no longer holds a posted one. Past its cutoff a payment stays
   /// locked until it is mined, cancelled or recovered. The event comes once per
   /// distinct failure: again only when the kind of failure or the node's text changes.
   notPosted,
@@ -5341,9 +5356,10 @@ enum WalletEventKind {
   recoveryChanged,
 
   /// The post of a payment's slate changed: `slate_id`, `relay` and `delivery_state` are set.
-  /// It went `Uncertain` (unanswered, and posted again on the same route), `Failed` (no route
+  /// It went `Uncertain` (unanswered: it may have arrived), `Failed` (no route
   /// took it, or its time or cutoff ran out), or from `Uncertain` to `Sent` (the same route
-  /// took it later). Raised once per change.
+  /// took it later). An outgoing payment changes only while a call posts it. Raised once per
+  /// change.
   deliveryChanged,
 
   /// A new payment nobody asked for was refused at an open receipt cap, the sender's or the

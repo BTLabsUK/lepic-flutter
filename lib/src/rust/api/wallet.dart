@@ -487,8 +487,11 @@ abstract class EpicWallet implements RustOpaqueInterface {
   });
 
   /// Sends the slate of `tx_id` sealed through the contact's mailbox: queued in the outbox
-  /// and posted once when the mode allows. The delivery loop reads the answer: for an S1,
-  /// the contact's S2 is finalized and posted with a `ContactPaymentFinalized` event. A
+  /// and posted once when the mode allows. Returns whether a mailbox confirmed it. A payment
+  /// none confirmed may still have arrived; it is posted again only by this or by
+  /// [`EpicWallet::contact_outbox_resend`], and this also sends one the outbox holds no entry
+  /// of. The delivery loop reads the answer: for an S1, the contact's S2 is finalized and
+  /// posted with a `ContactPaymentFinalized` event. A
   /// mailbox carries only sealed slates, so the contact's "Seal payments" switch does not
   /// apply here; it governs files and pastes. For a new payment prefer
   /// [`EpicWallet::contact_send`], which checks the contact before it locks anything.
@@ -497,7 +500,7 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// `SealingOff` only when its wallet cannot open sealed slates, and `NoSlateToSend` when
   /// the transaction has no slate to send or belongs to another contact. A failure leaves
   /// the transaction as it was: `cancel_transaction` unlocks a send's inputs.
-  Future<void> contactPostSlate({
+  Future<bool> contactPostSlate({
     required String contactId,
     required int txId,
     SlatePurpose? purpose,
@@ -540,7 +543,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// payments address. The contact is checked first; then the send is built and its inputs
   /// locked as [`EpicWallet::create_send_slate`] does, and its S1 is sealed and queued for the
   /// contact's mailbox as [`EpicWallet::contact_post_slate`] queues it, posted once when the
-  /// mode allows (offline it waits for the delivery loop). The delivery loop reads the
+  /// mode allows. One no mailbox confirmed stays `Stuck` in [`EpicWallet::contact_outbox`] and is
+  /// sent again only by [`EpicWallet::contact_post_slate`]. The delivery loop reads the
   /// contact's answer, finalizes and posts the payment and raises `ContactPaymentFinalized`.
   /// `purpose` defaults to a payment. A contact that never answers leaves the payment `Sent`:
   /// `cancel_transaction` gives it up and unlocks the inputs; if the contact's answer arrives
@@ -819,7 +823,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// message the link asks; an empty `message`, or one of spaces only, pays without one. The
   /// payment is stored, then posted to the link's first `http` or `tor` entry. A post that was
   /// not sent, or was refused, goes to the next entry at once; one sent and not answered stays on
-  /// its entry and is posted again later. A link without such entries is posted to the payee's
+  /// its entry. The wallet posts the payment in this call only: one no entry took waits for
+  /// [`EpicWallet::epic1_post_next`]. A link without such entries is posted to the payee's
   /// delivery mailbox on each mailbox of the list not known to lack mux/1, or on those of
   /// `mailboxes` alone when it names any: the payee's own, given by the user. The payee answers
   /// on the relay it read the payment from, or in the reply to an `http` or `tor` post. The
@@ -837,8 +842,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// payee's mailbox would go through a list that keeps none of the shipped mailboxes and
   /// `mailboxes` names none (the message names the shipped ones; ask the user for the
   /// payee's mailbox), and as `send` fails. A lock during the call can return `Cancelled` for a
-  /// payment that is stored and goes out after the next unlock: read the transactions again
-  /// before a new payment is offered.
+  /// payment that is stored, and that goes out only with [`EpicWallet::epic1_post_next`]: read
+  /// the transactions again before a new payment is offered.
   Future<Epic1Paid> epic1Pay({
     required String link,
     BigInt? amount,
@@ -848,6 +853,19 @@ abstract class EpicWallet implements RustOpaqueInterface {
     required List<String> mailboxes,
     required ContactRelayMode relayMode,
     required bool requireProof,
+  });
+
+  /// Posts the stored payment `slate_id` again, the same bytes, because the user asked: to
+  /// the entry of its link that follows those it was posted to, or, when none is left and no
+  /// entry took it, to the last one again. A payment stored and never posted goes to its
+  /// first entry. The payee answers one payment, however often it arrives.
+  ///
+  /// Fails with `Epic1NotFound` when no payment waits for a post, `Epic1Finalized` once it was
+  /// finalized, and `Epic1NoMoreRelays` when an entry took it and no other is left, or its
+  /// cutoff passed.
+  Future<Epic1Paid> epic1PostNext({
+    required String slateId,
+    required ContactRelayMode relayMode,
   });
 
   /// The payment proof of the payment `tx_id` to an epic1 address, as the JSON text of a
@@ -974,8 +992,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// time to live the payer set.
   ///
   /// Finalizing the same answer again returns the stored result. Fails with `NotPosted` when
-  /// it was finalized but the node did not accept it: a refresh pushes it again until it is
-  /// mined or its cutoff passes, and [`EpicWallet::repost_transaction`] pushes it at once.
+  /// it was finalized but the node refused it or did not answer: it is not pushed again until
+  /// [`EpicWallet::repost_transaction`] is called.
   Future<FinalizedTx> finalizeAndPost({required String slateJson});
 
   /// [`EpicWallet::finalize_and_post`] for the answer file at `path`.
@@ -1601,7 +1619,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// Recovers send `tx_id` once `TransactionDetails.recoverable` says it can: builds a send to
   /// this wallet that spends the send's own inputs and pushes it, so the send can never be mined
   /// and its coins come back. Returns how it ended and the send's details, whose `recovery` the
-  /// push left `Posted`, `Uncertain` (a refresh pushes it again) or `Failed` with its `error`
+  /// push left `Posted`, `Uncertain` (the node did not take it, or does not
+  /// hold it any more: call this again to push the same one) or `Failed` with its `error`
   /// when the node refused it. When another wallet on the phrase spent an input of the send,
   /// nothing is pushed: the outcome is `SpentElsewhere` and the send is `Cancelled`. The
   /// recovery's two entries are ordinary self-send transactions. The send is `Cancelled` once the
@@ -1615,7 +1634,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// recovered.
   ///
   /// Fails, storing nothing, with `InPool` or `OnChain` when the node holds the send's
-  /// kernel, `RecoveryOpen` while an earlier recovery of it is open, `NotRecoverable` when it
+  /// kernel, `RecoveryOpen` while a block holds an earlier recovery of it (an open one no
+  /// block holds is posted again instead), `NotRecoverable` when it
   /// is not a recoverable send, `InvalidArgument` for an unknown transaction, `PoolUnread`
   /// when the node did not answer the pool read, and `Offline` or `NodeUnreachable` when the
   /// node cannot be asked or its tip is below the wallet's last refresh.
@@ -1655,8 +1675,9 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// cancellation there.
   Future<RelayCancelOutcome> relayCancelTransaction({required int txId});
 
-  /// Posts the stored final transaction of `tx_id` to the node again, at once. A refresh
-  /// also pushes a `finalized` one again by itself, until it is mined or its cutoff passes.
+  /// Posts the stored final transaction of `tx_id` to the node again. Nothing else does: a
+  /// refresh pushes no transaction. Fails with `PaymentExpired` once its cutoff passed, also
+  /// for one posted before.
   Future<void> repostTransaction({required int txId});
 
   /// Delivers the slate of send `tx_id` again over Epicbox, to the address it was sent to,
@@ -1876,9 +1897,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// outputs to merge; with `NotEnoughFunds` when the inputs cannot pay the fee, the amounts
   /// and one base unit into each other output; and otherwise as
   /// [`EpicWallet::estimate_fee`]. Fails with `NotPosted` when it was stored but the node
-  /// did not take it: a refresh pushes it again until it is mined or its cutoff passes;
-  /// [`EpicWallet::repost_transaction`] pushes it at once, and
-  /// [`EpicWallet::cancel_transaction`] gives it up.
+  /// did not take it: [`EpicWallet::repost_transaction`] pushes it again, nothing else does,
+  /// and [`EpicWallet::cancel_transaction`] gives it up.
   Future<SelfSentTx> sendToSelf({
     required SelfSendRequest request,
     required BigInt minimumConfirmations,
@@ -1996,9 +2016,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   void setOnionRoutes({required List<OnionRoute> routes});
 
   /// Sets how the wallet pushes its transactions from now on: the finalizes and pushes the
-  /// app asks for, a send to self, and the pushes the wallet makes on its own (a payment or
-  /// answer it finalizes as it arrives, the push again of one the node does not hold, a spend
-  /// back). [`Propagation::Stem`] when the wallet opens; LEPIC stores nothing, so the app sets
+  /// app asks for, a send to self, a spend back, and the one push of a payment or an answer
+  /// the wallet finalizes as it arrives. [`Propagation::Stem`] when the wallet opens; LEPIC stores nothing, so the app sets
   /// it again after each open. A push under way keeps its own.
   void setPushPropagation({required Propagation propagation});
 

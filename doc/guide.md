@@ -725,11 +725,12 @@ every other transaction and once the send leaves `sent`.
 
 `TransactionDetails.post` (`NodePostView`) holds the wallet's pushes of the finalized transaction
 to the node, and is null until the first push: `attempts`, `lastOutcome` (`accepted`, `refused`
-or `unreachable`), `lastError`, `lastAttemptAtMs`, `acceptedOnce` and `nextAttemptHeight`, the
-height from which a refresh pushes it again while it is `Finalized` or `Posted`. `answer`
+or `unreachable`), `lastError`, `lastAttemptAtMs` and `acceptedOnce`. `answer`
 (`NodePostAnswer`) classes the node's latest answer: `accepted` (a pool that held the transaction
-already counts), `alreadyOnChain`, `spentInputs`, `overCapacity`, `chainUnread`, `refused` or
-`unreachable`.
+already counts), `alreadyOnChain`, `spentInputs`, `overCapacity`, `chainUnread`, `refused`,
+`unreachable`, or `dropped`: the node took the transaction and no longer holds it. No refresh
+pushes a transaction again: offer `repostTransaction` for one that is `Finalized`, or `Posted` and
+`dropped`.
 
 For an `Expired` transaction, `expiredReason` says why the wallet ended it:
 
@@ -1144,10 +1145,12 @@ for an answer. An app checking contacts on a timer may check only these.
 | `contactOutbox(contactId:)`, `contactOutboxResend` | the queued messages, and a repeat of one |
 
 `contactSend` checks the contact before it locks anything. It queues the S1 and posts it once when
-the mode allows; offline, the [delivery loop](#delivery) posts it. The delivery loop takes the
-contact's answer, finalizes and posts the payment and raises `contactPaymentFinalized`. A contact
-that never answers leaves the payment `Sent`: `cancelTransaction` gives it up. An outbox entry
-undelivered for a day raises `outboxStuck` and stops retrying; `contactOutboxResend` posts it again.
+the mode allows. A payment not delivered in that call is not posted again until the user asks:
+`contactOutboxResend` posts its outbox entry, and `contactPostSlate` a payment without one. The
+[delivery loop](#delivery) takes the contact's answer, finalizes and posts the payment and raises
+`contactPaymentFinalized`. A contact that never answers leaves the payment `Sent`:
+`cancelTransaction` gives it up. An outgoing payment not delivered raises `outboxStuck` at once,
+any other outbox entry after a day of retries; `contactOutboxResend` posts it again.
 
 `contactSealSlate` returns `BEGINEPICSEALED.` text for a `.epicsealed` file. The sealed text is
 opened with `sealedOpen` or `epictxOpen`, described in [epic1 links](#epic1-links).
@@ -1394,6 +1397,7 @@ describes the address and the link.
 | Payee | `epic1Restore(relayMode:)` | after a restore from the phrase, reads the delivery mailbox of each account's address once, on each mailbox of the list, and names those it could not read |
 | Payer | `epic1LinkRead(link:)` | shows the payee, amount, message and the host of an `http` or `tor` entry; stores nothing |
 | Payer | `epic1Pay(link:, amount:, message:, minimumConfirmations:, mailboxes:, ..., requireProof:)` | pays the link, at its amount and with its message unless the call gives others |
+| Payer | `epic1PostNext(slateId:, relayMode:)` | posts a stored payment that was not delivered to its next route, once; nothing else posts it again |
 | Payer | `epic1Proof(txId:)` | the payment proof of a payment, as the text of a proof file, or null |
 | Anyone | `epic1ProofVerify(proof:, onChain:)` | checks a proof file's text, and with `onChain` asks the node for its kernel |
 | Both | `mailboxSet`, `mailboxList`, `mailboxAdd`, `mailboxRemove`, `mailboxProbe` | the [mailbox list](#the-mailbox-list) |
@@ -1422,7 +1426,8 @@ anything is stored: nothing says the payee reads the user's mailboxes. Ask the u
 payee's mailbox and pay again with it in `mailboxes`. `Epic1Paid.attempts` lists the posts, `posted` the route, from
 0, the payment was posted on, and `uncertain` the first route that may hold the payment though its
 post failed: show that the payment may still arrive and do not offer to pay again. When `posted` is
-null the payment is stored all the same and goes out later: do not offer to pay again either. An
+null the payment is stored and was not delivered: offer `epic1PostNext`, which posts this same
+payment again, and never a second `epic1Pay`. An
 attempt a mailbox refused has a `refusal`: its `reason` in the mailbox's words, `retryAfterSecs`
 when it named a wait, and `retryable`, false when the mailbox will not take the payment later. A
 wallet locked during the call can make it fail with `Cancelled` though the payment is stored: read

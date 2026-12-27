@@ -25,8 +25,10 @@ class WalletError implements FrbException {
   /// The transaction a failed call stored, when a later step failed or the call's own
   /// clean-up cancel failed. Read its state first: after `InputsSpentElsewhere`,
   /// `InputsSpentByOwnTransaction` and `PeerInputsSpent` it has normally already ended. One
-  /// still open keeps its inputs locked: cancel it with `cancel_transaction`, or try its step
-  /// again. `None` when nothing was left behind.
+  /// still open keeps its inputs locked, and making the payment again could pay twice. End it
+  /// with `cancel_transaction`, or with `recover_transaction` when that fails with
+  /// `NeedsSpendBack`, as it does for a signed payment the other side or the node may hold.
+  /// `None` when nothing was left behind.
   ///
   /// For `SlateIdTaken` it is the payment an earlier call made under the same id, which may
   /// have been delivered: show it, and do not cancel it because of this error.
@@ -128,9 +130,9 @@ enum WalletErrorKind {
   /// The app's [`crate::api::secret_store::AppSecretStore`] failed or returned damaged data.
   secretStore,
 
-  /// The transaction was finalized and stored, but the node did not accept it. A refresh
-  /// pushes it again until it is mined or its cutoff passes; `repost_transaction` pushes it
-  /// at once.
+  /// The transaction was finalized and stored, but the node refused it or did not answer, so
+  /// it may hold it. Nothing pushes it again until `repost_transaction` is called. Do not
+  /// make the payment again.
   notPosted,
 
   /// The operation, or the transaction it was for, was cancelled.
@@ -483,9 +485,8 @@ enum WalletErrorKind {
   /// The node refused the transaction because inputs of it are no longer unspent, and a
   /// chain reorganisation took them: the blocks that made them were replaced, and the
   /// transactions that made them are off chain for now. The transaction is finalized and
-  /// stored, and stays open with its coins held; a refresh posts it again once they are
-  /// mined again. Nothing was spent elsewhere. `repost_transaction` tries now, and a cancel
-  /// gives up.
+  /// stored, and stays open with its coins held. Nothing was spent elsewhere.
+  /// `repost_transaction` posts it once they are mined again, and a cancel gives up.
   inputsReorged,
 
   /// The transaction left the wallet, posted or a paid invoice, and the node's pool does not hold
