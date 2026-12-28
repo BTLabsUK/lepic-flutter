@@ -1106,8 +1106,8 @@ abstract class EpicWallet implements RustOpaqueInterface {
   /// user picked by its check code, and posts it to the node, as finalizing an invoice does.
   /// The code then takes no more answers.
   ///
-  /// Fails with `InPersonNotFound` when there is no such code or answer, and as finalizing
-  /// fails.
+  /// Fails with `InPersonNotFound` when there is no such code or answer, with
+  /// `InPersonSameCode` when another answer has the same check code, and as finalizing fails.
   Future<FinalizedTx> inPersonFinalize({
     required String slateId,
     required int answer,
@@ -1560,8 +1560,9 @@ abstract class EpicWallet implements RustOpaqueInterface {
 
   /// [`EpicWallet::pay_invoice_slate`] for the I1 file at `path`. The I2 is also written to
   /// `<path>.response`, as `epic-wallet` names it. Fails with `TransportFailed` when the file
-  /// cannot be read, or when the response cannot be written; the payment is stored and
-  /// signed then: write its answer again, or give it up with `recover_transaction`.
+  /// cannot be read or the response cannot be written; nothing is stored or locked then. An
+  /// error with a transaction id came after that: the payment is stored and signed, so write
+  /// its answer again, or give it up with `recover_transaction`.
   Future<PaidInvoiceSlate> payInvoiceFile({
     required String path,
     required BigInt amount,

@@ -533,7 +533,11 @@ enum WalletErrorKind {
   /// second time. `WalletError.tx_id` is the payment already made under it, when the id is
   /// one of this wallet's payments: show that payment in the state it is in. When it was
   /// cancelled, a new approval needs a new id.
-  slateIdTaken;
+  slateIdTaken,
+
+  /// Another answer to the in-person code has the same check code, so the code does not tell
+  /// which one the other screen shows. Nothing was finalized: cancel and start again.
+  inPersonSameCode;
 
   /// The stable number of this kind.
   Future<int> code() =>

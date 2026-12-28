@@ -1311,9 +1311,13 @@ nothing. `inPersonPost` fails with
 `InPersonNotFound`, `InPersonNoMailbox` (no mailbox and no direct route), `ContactsOffline` and
 `TransportFailed` (the mailbox post failed and the code names no direct route).
 
-`InPersonPosted.checkCode` is four digits. The scanning side shows it only after posting, and the
-showing side finalizes only the answer that carries the same code. `InPersonAnswerView.sameCode`
-marks answers whose check codes collide, which the user cannot tell apart by the code.
+`InPersonReply.checkCode` is four digits and belongs to the `envelope` beside it;
+`InPersonPosted.checkCode` is the same code. The scanning side shows it only once the other side
+has the answer: after the post, or after the other device took the answer from the screen. Shown
+earlier, it lets an onlooker make another answer with the same digits. The showing side finalizes
+only the answer that carries the same code. `InPersonAnswerView.sameCode` marks answers whose check
+codes collide, which the user cannot tell apart by the code; `inPersonFinalize` refuses them with
+`InPersonSameCode`.
 
 ### Checkout requests
 
@@ -1755,6 +1759,7 @@ locked, and `txId` is set.
 | 128 | `poolUnread` | the node did not answer the read of its pool; nothing changed, try again |
 | 136 | `feeAboveMaximum` | the payment needs a higher fee than `maxFee` allows; nothing was stored. `neededFee` holds the fee |
 | 137 | `slateIdTaken` | a payment was made under this `slateId` already; nothing new was stored. `txId` names it, and is `null` when the id belongs to an incoming transaction or a declined send. For `inPersonInvoiceWith` with a given `slateId`, `txId` is the issued invoice, and is `null` when the id belongs to an outgoing payment |
+| 138 | `inPersonSameCode` | another answer to the in-person code has the same check code, so the code does not tell which one the other screen shows; nothing was finalized. Cancel and start again |
 | 31 | `notDelivered` | the invoice or payment is stored but the relay did not take it. Cancel an issued invoice. Deliver a signed payment again, or take it back with `recoverTransaction`, which costs a fee. Do not pay again |
 | 45 | `changeTooSmall` | the change cannot split into the requested number of outputs |
 | 46 | `tooHeavy` | the transaction would exceed the input or output limit; send less or consolidate |

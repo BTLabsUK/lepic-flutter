@@ -85,12 +85,13 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   @override
   int get rustContentHash => -312901111;
 
-  static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
-    stem: 'lepic_ffi',
-    ioDirectory: null,
-    webPrefix: 'pkg/',
-    wasmBindgenName: 'wasm_bindgen',
-  );
+  static const kDefaultExternalLibraryLoaderConfig =
+      ExternalLibraryLoaderConfig(
+        stem: 'lepic_ffi',
+        ioDirectory: null,
+        webPrefix: 'pkg/',
+        wasmBindgenName: 'wasm_bindgen',
+      );
 }
 
 abstract class RustLibApi extends BaseApi {
@@ -12506,15 +12507,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   InPersonReply dco_decode_in_person_reply(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return InPersonReply(
       txId: dco_decode_u_32(arr[0]),
       slateId: dco_decode_String(arr[1]),
       envelope: dco_decode_list_prim_u_8_strict(arr[2]),
       armored: dco_decode_String(arr[3]),
-      mailbox: dco_decode_opt_box_autoadd_in_person_host(arr[4]),
-      format: dco_decode_slate_wire(arr[5]),
+      checkCode: dco_decode_String(arr[4]),
+      mailbox: dco_decode_opt_box_autoadd_in_person_host(arr[5]),
+      format: dco_decode_slate_wire(arr[6]),
     );
   }
 
@@ -16170,6 +16172,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_slateId = sse_decode_String(deserializer);
     var var_envelope = sse_decode_list_prim_u_8_strict(deserializer);
     var var_armored = sse_decode_String(deserializer);
+    var var_checkCode = sse_decode_String(deserializer);
     var var_mailbox = sse_decode_opt_box_autoadd_in_person_host(deserializer);
     var var_format = sse_decode_slate_wire(deserializer);
     return InPersonReply(
@@ -16177,6 +16180,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       slateId: var_slateId,
       envelope: var_envelope,
       armored: var_armored,
+      checkCode: var_checkCode,
       mailbox: var_mailbox,
       format: var_format,
     );
@@ -20524,6 +20528,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.slateId, serializer);
     sse_encode_list_prim_u_8_strict(self.envelope, serializer);
     sse_encode_String(self.armored, serializer);
+    sse_encode_String(self.checkCode, serializer);
     sse_encode_opt_box_autoadd_in_person_host(self.mailbox, serializer);
     sse_encode_slate_wire(self.format, serializer);
   }
@@ -23917,8 +23922,8 @@ class EpicWalletImpl extends RustOpaque implements EpicWallet {
   /// user picked by its check code, and posts it to the node, as finalizing an invoice does.
   /// The code then takes no more answers.
   ///
-  /// Fails with `InPersonNotFound` when there is no such code or answer, and as finalizing
-  /// fails.
+  /// Fails with `InPersonNotFound` when there is no such code or answer, with
+  /// `InPersonSameCode` when another answer has the same check code, and as finalizing fails.
   Future<FinalizedTx> inPersonFinalize({
     required String slateId,
     required int answer,
@@ -24469,8 +24474,9 @@ class EpicWalletImpl extends RustOpaque implements EpicWallet {
 
   /// [`EpicWallet::pay_invoice_slate`] for the I1 file at `path`. The I2 is also written to
   /// `<path>.response`, as `epic-wallet` names it. Fails with `TransportFailed` when the file
-  /// cannot be read, or when the response cannot be written; the payment is stored and
-  /// signed then: write its answer again, or give it up with `recover_transaction`.
+  /// cannot be read or the response cannot be written; nothing is stored or locked then. An
+  /// error with a transaction id came after that: the payment is stored and signed, so write
+  /// its answer again, or give it up with `recover_transaction`.
   Future<PaidInvoiceSlate> payInvoiceFile({
     required String path,
     required BigInt amount,

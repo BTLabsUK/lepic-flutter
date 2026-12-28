@@ -1725,6 +1725,11 @@ class InPersonReply {
 
   /// `envelope` as `BEGINEPICTX.` text.
   final String armored;
+
+  /// The check code of the answer in `envelope`: four digits the other screen shows too. Show
+  /// them only once the other party has the answer, posted or taken from this screen: anyone
+  /// who sees them before can make another answer with the same digits.
+  final String checkCode;
   final InPersonHost? mailbox;
 
   /// How the answer is written: always `Native`, a sealed `lepic.v1` slate.
@@ -1735,6 +1740,7 @@ class InPersonReply {
     required this.slateId,
     required this.envelope,
     required this.armored,
+    required this.checkCode,
     this.mailbox,
     required this.format,
   });
@@ -1745,6 +1751,7 @@ class InPersonReply {
       slateId.hashCode ^
       envelope.hashCode ^
       armored.hashCode ^
+      checkCode.hashCode ^
       mailbox.hashCode ^
       format.hashCode;
 
@@ -1757,6 +1764,7 @@ class InPersonReply {
           slateId == other.slateId &&
           envelope == other.envelope &&
           armored == other.armored &&
+          checkCode == other.checkCode &&
           mailbox == other.mailbox &&
           format == other.format;
 }
